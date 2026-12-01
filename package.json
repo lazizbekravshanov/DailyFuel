@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Diesel prices for every US state, and which way they moved.",
+  "description": "The weekly DOE diesel price for your region, a fuel surcharge calculator and trip fuel cost by state.",
   "license": "MIT",
   "engines": {
     "node": "24.x"
