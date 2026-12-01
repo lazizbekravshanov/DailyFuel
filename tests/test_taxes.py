@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import io
 import json
-from datetime import datetime, timezone
+import re
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
@@ -19,6 +20,15 @@ from dailyfuel.http import NetworkError, Response
 from dailyfuel.paths import TAXES
 
 URL = taxes.URL_TEMPLATE.format(year="2024")
+
+
+def _names() -> dict[str, str]:
+    from dailyfuel.states import load_states
+
+    return {s.code: s.name for s in load_states().states}
+
+
+STATE_NAMES = _names()
 
 
 def parse(body=None, states=None, year="2024", **kwargs):
@@ -123,9 +133,10 @@ def test_values_come_off_the_rates_sheet_while_the_percentage_sheet_is_there(sta
     # the one on the rates sheet.
     # The rates here are 5 to 7 so each one differs from the percentage beside it.
     rates = {name: 5 + (i % 5) * 0.5 for i, name in enumerate(synth.tax_rates())}
-    rates["Ohio"] = 47
-    rates["Utah"] = 0.31  # the out of date rows have to stay what FHWA really has
-    rates["Minnesota"] = 28.5
+    # the out of date rows have to stay what FHWA really has
+    for code, stale in taxes.OUT_OF_DATE.items():
+        rates[states.by_code(code).name] = float(stale.cents)
+    rates["Utah"] = 0.31
     table = parse(states=states, rates=rates, sales_sheet=True)
     for s in states.states:
         expected = Decimal("31") if s.code == "UT" else Decimal(str(rates[s.name]))
@@ -237,7 +248,8 @@ def test_a_body_that_is_not_an_xlsx_fails_loudly(states):
 
 def test_notes_are_carried_for_the_states_that_need_them(states):
     table = parse(states=states)
-    assert set(table.notes) == set(taxes.NOTES) | set(taxes.OUT_OF_DATE)
+    # out of date notes live with their entries, not in notes
+    assert set(table.notes) == set(taxes.NOTES)
     assert "26,000 pounds" in table.notes["AZ"]
 
 
@@ -372,16 +384,60 @@ def test_a_variable_rate_footnote_adds_no_note(states):
 # ---------------------------------------------------------------- rates FHWA has wrong
 
 
-def test_utah_is_marked_out_of_date(states):
+STALE = ["AL", "CA", "CT", "FL", "GA", "IL", "IN", "MD", "MI", "MN", "MS", "MO", "NE", "NJ", "NC", "OH", "RI",
+         "UT", "VA", "WA"]
+
+
+def test_utah_and_the_states_that_changed_since_are_marked_out_of_date(states):
     table = parse(states=states)
-    assert table.out_of_date == ["MN", "UT"]
+    # in states.json order
+    assert list(table.out_of_date) == STALE
     assert table.states["UT"] == Decimal("31.000")  # still FHWA's number, not ours
     assert table.effective["UT"] == "2021-01-01"
-    assert "out of date" in table.notes["UT"]
-    assert "Utah State Tax Commission" in table.notes["UT"]
+    assert "January 2021" in table.out_of_date["UT"]["note"]
+    assert table.out_of_date["UT"]["sources"] == ["https://tax.utah.gov/fuel/rates"]
     assert table.states["MN"] == Decimal("28.500")
     assert table.effective["MN"] == "2012-07-01"
-    assert "Minnesota Department of Revenue" in table.notes["MN"]
+    assert table.out_of_date["MN"]["sources"][0].startswith("https://www.revenue.state.mn.us/")
+    # Missouri's last step of SB 262, which the note can name because nothing indexes it after
+    assert table.states["MO"] == Decimal("27.000")
+    assert table.out_of_date["MO"]["note"] == "Missouri raised its diesel tax to 29.5 cents on July 1, 2025."
+    assert "UT" not in table.notes and "MN" not in table.notes
+
+
+def test_only_a_change_known_to_end_has_an_until_date(states):
+    table = parse(states=states)
+    assert {code for code, e in table.out_of_date.items() if "until" in e} == {"OH"}
+    oh = table.out_of_date["OH"]
+    # the holiday runs through 11:59 p.m. on January 2, 2027, so that is its last day
+    assert oh["until"] == "2027-01-02"
+    assert "October 4, 2026 through January 2, 2027" in oh["note"]
+    # FHWA's 47 cents is right again once the holiday ends
+    assert table.states["OH"] == Decimal("47.000")
+
+
+def test_every_out_of_date_entry_names_its_sources_and_when_it_was_checked():
+    for code, stale in taxes.OUT_OF_DATE.items():
+        assert stale.sources, code
+        assert len(set(stale.sources)) == len(stale.sources), code
+        for url in stale.sources:
+            assert url.startswith("https://") and " " not in url, (code, url)
+            # never an aaa.com host, which the site must not request
+            assert "aaa.com" not in url, code
+        date.fromisoformat(stale.checked)
+        if stale.until is not None:
+            assert date.fromisoformat(stale.until) > date.fromisoformat(stale.checked), code
+        # the note says what changed and when, plainly, and never a page's worth
+        assert stale.note.endswith(".") and len(stale.note) <= 120, code
+        assert re.search(r"\b(19|20)\d\d\b", stale.note), code
+        assert stale.note.startswith(STATE_NAMES[code]), code
+
+
+def test_an_until_date_goes_into_the_file_only_when_there_is_one():
+    held = taxes.Stale("2019-07-01", Decimal("47"), "A note.", ("https://example.org/a",), "2026-12-01")
+    assert taxes.stale_doc(held) == {"note": "A note.", "sources": ["https://example.org/a"], "checked": "2026-12-01"}
+    ends = taxes.Stale("2019-07-01", Decimal("47"), "A note.", ("https://example.org/a",), "2026-12-01", until="2027-01-02")
+    assert taxes.stale_doc(ends)["until"] == "2027-01-02"
 
 
 def test_a_new_fhwa_rate_for_an_out_of_date_state_fails_loudly(states):
@@ -418,7 +474,7 @@ def test_a_scope_line_whose_footnote_is_gone_fails_loudly(states):
 
 def test_no_site_copy_uses_a_dash_as_punctuation():
     # PROMPT section 6.5. These strings end up on state pages.
-    notes = [note for note, _ in taxes.NOTES.values()] + [note for _, _, note in taxes.OUT_OF_DATE.values()]
+    notes = [note for note, _ in taxes.NOTES.values()] + [stale.note for stale in taxes.OUT_OF_DATE.values()]
     for text in (*notes, taxes.NO_RATE_NOTE, taxes.SCOPE_NOTE[0]):
         assert "—" not in text and "–" not in text and " - " not in text, text
 
@@ -433,8 +489,29 @@ def test_document_matches_its_schema(states, validators, now):
     assert doc["fetched_at"] == "2026-09-17T12:17:03Z"
     assert doc["federal_cpg"] == 24.4
     assert doc["scope"] == taxes.SCOPE_NOTE[0]
-    assert doc["out_of_date"] == ["MN", "UT"]
+    assert list(doc["out_of_date"]) == STALE
+    assert doc["out_of_date"]["OH"]["until"] == "2027-01-02"
+    assert "until" not in doc["out_of_date"]["MO"]
     assert doc["effective"]["UT"] == "2021-01-01"
+
+
+def test_a_rewrite_keeps_the_out_of_date_entries_and_the_notes(tmp_path, states, validators, now):
+    # update_taxes.py rewrites the whole file from FHWA's sheet, so the out
+    # of date entries and the notes come from this module, never from the
+    # file it replaces, and a rerun can't lose them.
+    taxes.write(tmp_path, parse(states=states), URL, now, validators)
+    path = tmp_path / TAXES
+    old = json.loads(path.read_text())
+    old["out_of_date"] = {}
+    old["notes"] = {}
+    path.write_text(json.dumps(old))
+    rates = synth.tax_rates()
+    rates["Texas"] = float(Decimal(str(rates["Texas"])) + 1)
+    assert taxes.write(tmp_path, parse(states=states, rates=rates), URL, now, validators).changed
+    doc = json.loads(path.read_text())
+    assert list(doc["out_of_date"]) == STALE
+    assert doc["out_of_date"]["OH"] == taxes.stale_doc(taxes.OUT_OF_DATE["OH"])
+    assert set(doc["notes"]) == set(taxes.NOTES)
 
 
 def test_document_keeps_states_json_order(states, now):
@@ -470,10 +547,10 @@ def test_a_file_from_an_older_schema_is_replaced_not_a_crash(tmp_path, states, v
 def test_a_new_rate_rewrites_the_file(tmp_path, states, validators, now):
     taxes.write(tmp_path, parse(states=states), URL, now, validators)
     rates = synth.tax_rates()
-    rates["Ohio"] = float(Decimal(str(rates["Ohio"])) + Decimal("1.5"))
+    rates["Texas"] = float(Decimal(str(rates["Texas"])) + Decimal("1.5"))
     result = taxes.write(tmp_path, parse(states=states, rates=rates), URL, now, validators)
     assert result.status == "ok" and result.changed
-    assert json.loads((tmp_path / TAXES).read_text())["states"]["OH"] == rates["Ohio"]
+    assert json.loads((tmp_path / TAXES).read_text())["states"]["TX"] == rates["Texas"]
 
 
 def test_a_big_move_against_the_file_on_disk_stops_the_run(tmp_path, states, validators, now):
@@ -490,16 +567,16 @@ def test_a_big_move_against_the_file_on_disk_stops_the_run(tmp_path, states, val
 def test_a_checked_big_move_is_written_when_allowed(tmp_path, states, validators, now):
     taxes.write(tmp_path, parse(states=states), URL, now, validators)
     rates = synth.tax_rates()
-    rates["Ohio"] = float(Decimal(str(rates["Ohio"])) + 25)
+    rates["Texas"] = float(Decimal(str(rates["Texas"])) + 25)
     result = taxes.write(tmp_path, parse(states=states, rates=rates), URL, now, validators, allow_big_moves=True)
     assert result.changed
-    assert any("big moves, allowed: OH" in w for w in result.warnings)
+    assert any("big moves, allowed: TX" in w for w in result.warnings)
 
 
 def test_a_small_move_needs_no_permission(tmp_path, states, validators, now):
     taxes.write(tmp_path, parse(states=states), URL, now, validators)
     rates = synth.tax_rates()
-    rates["Ohio"] = float(Decimal(str(rates["Ohio"])) + Decimal("2.5"))
+    rates["Texas"] = float(Decimal(str(rates["Texas"])) + Decimal("2.5"))
     assert taxes.write(tmp_path, parse(states=states, rates=rates), URL, now, validators).changed
 
 
@@ -595,14 +672,22 @@ def test_committed_tax_file_is_valid_and_matches_fhwa(validators, states):
     assert doc["effective"]["DC"] is None
     assert "has no diesel rate" in doc["notes"]["DC"]
     # FHWA's Utah row is its January 2021 rate, stored in dollars.
-    assert doc["out_of_date"] == ["MN", "UT"]
+    assert list(doc["out_of_date"]) == STALE
     assert doc["effective"]["UT"] == "2021-01-01"
+    # The file holds what update_taxes.py would write, so a rerun keeps every
+    # out of date entry and note, and each one matches FHWA's row as it stands.
+    assert doc["out_of_date"] == {code: taxes.stale_doc(taxes.OUT_OF_DATE[code]) for code in STALE}
+    for code in STALE:
+        assert Decimal(str(doc["states"][code])) == taxes.OUT_OF_DATE[code].cents, code
+        assert doc["effective"][code] == taxes.OUT_OF_DATE[code].since, code
+    assert doc["states"]["MO"] == 27.0
+    assert doc["states"]["OH"] == 47.0
     # Effective dates as FHWA has them, including a two digit 1990.
     assert doc["effective"]["KY"] == "2024-10-01"
     assert doc["effective"]["LA"] == "1990-01-01"
     assert doc["effective"]["WI"] == "2006-04-01"
-    # Only notes checked against the states, plus DC and Utah.
-    assert set(doc["notes"]) == {"AZ", "DC", "KY", "MN", "OR", "UT"}
+    # Only notes checked against the states, plus DC.
+    assert set(doc["notes"]) == {"AZ", "DC", "KY", "OR"}
     assert doc["scope"] == taxes.SCOPE_NOTE[0]
-    for code, note in doc["notes"].items():
+    for code, note in [*doc["notes"].items(), *((c, e["note"]) for c, e in doc["out_of_date"].items())]:
         assert "—" not in note and "–" not in note and " - " not in note, code

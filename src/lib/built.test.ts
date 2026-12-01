@@ -20,7 +20,7 @@
 // check now, and the check is that none crept back.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -70,6 +70,7 @@ const PAGES = {
   alaska: "state/ak/index.html",
   about: "about/index.html",
   surcharge: "surcharge/index.html",
+  tuesday: "tuesday/index.html",
   missing: "404.html",
 } as const;
 
@@ -586,8 +587,19 @@ describe("the home page", () => {
         expect(cells, code).toContain("unknown");
         expect(cap).toContain(code);
       }
-      if (stale.length) expect(cap).toContain("Old means our source's rate is out of date");
-      if (none.length) expect(cap).toContain("Unknown means our source has no rate");
+      // the column says plainly it is the federal table, which a state may have changed since
+      expect(cap).toContain(`Tax is each state's diesel tax in cents a gallon from the federal ${site.tax.reporting_period} table, and a state may have changed it since.`);
+      if (stale.length) expect(cap).toContain("Old means the state has changed it, so that table's rate isn't shown");
+      if (none.length) expect(cap).toContain("Unknown means the table has no rate");
+      // and every old rate's state says what it changed, folded under the caption
+      const fold = d.querySelector("#states details.tq")!;
+      expect(fold.hasAttribute("open")).toBe(false);
+      expect(text(fold.querySelector("summary"))).toBe(`What the ${stale.length} states changed`);
+      expect(Array.from(fold.querySelectorAll("li")).map(text)).toEqual(
+        [...site.states].sort((a, b) => a.name.localeCompare(b.name)).filter((s) => s.tax?.outOfDate).map((s) => s.tax!.stale),
+      );
+      // where each note came from stays in the data file, never on the page
+      expect(html(PAGES.home)).not.toMatch(/dor\.mo\.gov|tax\.utah\.gov|govdelivery/);
     }
   });
 
@@ -621,7 +633,7 @@ describe("the home page", () => {
     expect(og("title")).toBe("DailyFuel: free diesel prices and trip fuel costs for truck drivers");
     const said = og("description");
     expect(said.startsWith(`U.S. diesel is ${formatPrice(nm.price)} a gallon`)).toBe(true);
-    expect(said).toMatch(/\. Free for truck drivers: .*, trip fuel cost by state, a truck stop map and a fuel surcharge calculator\. No ads, no sign up\.$/);
+    expect(said).toMatch(/\. Free for truck drivers: .*, a fuel surcharge calculator, trip fuel cost by state and a truck stop map\. No ads, no sign up\.$/);
     expect(said).not.toMatch(/every state|\blive\b|pump/i);
     // the U.S. card names the site too
     expect(og("image:alt")).toMatch(/\. Free diesel prices and trip costs for truck drivers\.$/);
@@ -633,7 +645,7 @@ describe("the home page", () => {
     expect(oh.querySelector('meta[property="og:description"]')!.getAttribute("content")).toBe(oh.querySelector('meta[name="description"]')!.getAttribute("content"));
   });
 
-  it("says who it is for under the U.S. price, with a sample trip, the map and the surcharge a click away", () => {
+  it("says who it is for under the U.S. price, with the surcharge and a sample trip a click away", () => {
     const d = doc(PAGES.home);
     const pitch = d.querySelector(".hero .lead > .pitch")!;
     // under the price block, the week and the picker, so a small phone still shows the picker on its
@@ -646,17 +658,18 @@ describe("the home page", () => {
     expect(text(line.querySelector("b"))).toBe("Free for truck drivers:");
     expect(text(line)).toBe(
       daily
-        ? "Free for truck drivers: today's diesel price for your state, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up."
-        : "Free for truck drivers: the weekly DOE diesel price for your region, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up.",
+        ? "Free for truck drivers: today's diesel price for your state, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up."
+        : "Free for truck drivers: the weekly DOE diesel price for your region, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up.",
     );
     const links = Array.from(pitch.querySelectorAll("p.go-to > a.btn")).map((a) => [text(a), a.getAttribute("href")!]);
+    // the money tools lead: the surcharge, then a trip's fuel cost; the map stays in the header
     expect(links).toEqual([
-      ["Try Chicago to Denver", "/map/#Chicago%2C%20IL%7CDenver%2C%20CO"],
-      ["Truck stop map", "/map/"],
       ["Fuel surcharge", "/surcharge/"],
+      ["Try Chicago to Denver", "/map/#Chicago%2C%20IL%7CDenver%2C%20CO"],
     ]);
+    expect(d.querySelector("header nav a[href='/map/']")).not.toBeNull();
     // the map reads that address as the trip "A|B"
-    expect(decodeURIComponent(links[0][1].split("#")[1]).split("|")).toEqual(["Chicago, IL", "Denver, CO"]);
+    expect(decodeURIComponent(links[1][1].split("#")[1]).split("|")).toEqual(["Chicago, IL", "Denver, CO"]);
     // a phone shows it until a state is saved; then the saved state leads and the line goes
     const css = Array.from(d.querySelectorAll("style")).map((s) => s.textContent).join("\n");
     expect(css).toMatch(/@media \(max-width: ?479px\)\{[^@]*?\.ys\[data-ys-state\]\+\.hero \.pitch[,{]/);
@@ -729,7 +742,7 @@ describe("the state page", () => {
     // only the change itself wears red or blue
     expect(chw.querySelectorAll(".up, .down, .muted")).toHaveLength(1);
     expect(chw.querySelector("b")!.getAttribute("class")).toMatch(/^(up|down|muted)$/);
-    expect(text(d.querySelector(".plate"))).toBe("Midwest average, same in 15 states");
+    expect(text(d.querySelector(".plate"))).toBe("Midwest weekly average, shared by 15 states");
     const week = text(d.querySelector(".head-row.line .wkl"));
     expect(week).toMatch(/^Prices for the week of \w{3} \d{1,2}, \d{4}\. (New prices \w{3}, \w{3} \d{1,2}\.|New prices are late\.)$/);
     expect(d.querySelector(".head-row.line [data-next-release][data-late]")).not.toBeNull();
@@ -737,7 +750,31 @@ describe("the state page", () => {
       if (note.startsWith("Highest")) expect(note).toMatch(/^Highest Midwest price in (our records, which start June 2022|52 weeks|the past year)\.$/);
     }
     expect(d.querySelector("header [data-share] button")!.getAttribute("data-text")).toMatch(/^Diesel in Ohio's region, the Midwest, averaged \$\d\.\d{3} a gallon this week, (down|up) \d+\.\d cents\. Weekly DOE price\.$|, no change\. Weekly DOE price\.$/);
-    expect(text(d.querySelector("title"))).toMatch(/^Ohio diesel: Midwest average \$\d\.\d{3}, (down \d+\.\d¢|up \d+\.\d¢|no change) \| DailyFuel$/);
+    expect(text(d.querySelector("title"))).toBe(`Ohio diesel price: Midwest weekly average ${formatPrice(oh.primary!.price)} | DailyFuel`);
+  });
+
+  it("says in every title that it is a diesel price, and whose weekly average, and in the plate who shares it", () => {
+    for (const s of site.states) {
+      const d = doc(`state/${s.slug}/index.html`);
+      const title = text(d.querySelector("title"));
+      const plate = text(d.querySelector(".plate"));
+      if (!s.primary) {
+        // Alaska and Hawaii: no survey, and no price passed off as one
+        expect(s.eia_series, s.code).toBeNull();
+        expect(title).toBe(`${s.name} diesel price: no weekly survey | DailyFuel`);
+        expect(d.querySelector(".plate"), s.code).toBeNull();
+      } else if (s.eia_series === "SCA") {
+        // California's is its own average, not a region's
+        expect(title).toBe(`California diesel price: weekly average ${formatPrice(s.primary.price)} | DailyFuel`);
+        expect(plate).toBe("California's own weekly average");
+      } else {
+        const region = s.eia_series === "R5XCA" ? "West Coast (outside California)" : s.regionName;
+        expect(title, s.code).toBe(`${s.name} diesel price: ${region} weekly average ${formatPrice(s.primary.price)} | DailyFuel`);
+        expect(plate, s.code).toMatch(/^[A-Z][a-z]+( [A-Z][a-z]+)? weekly average( outside California)?, shared by \d+ states?( and DC)?$/);
+      }
+      // a regional average is never called a daily or a live price
+      expect(title, s.code).not.toMatch(/\b(daily|live)\b/i);
+    }
   });
 
   it("puts no source link above the chart, and folds the AAA link, the DOE line and the dyed diesel line into the tax section", () => {
@@ -758,10 +795,10 @@ describe("the state page", () => {
   });
 
   it("says the tax vintage in plain words in the fold", () => {
-    // the plan: taxVintage starts "From the 2024 federal highway table." (no agency initials)
+    // taxVintage names the federal table and dates it by its newest rate (no agency initials)
     const d = doc(PAGES.ohio);
     const fold = text(d.querySelector("section[aria-labelledby=tax-title] details.more"));
-    expect(fold).toMatch(new RegExp(String.raw`From the ${site.tax!.reporting_period} federal highway table\.`));
+    expect(fold).toMatch(new RegExp(String.raw`The newest rate in the federal ${site.tax!.reporting_period} table took effect in [A-Z][a-z]+ \d{4}`));
     expect(fold).not.toMatch(/FHWA/);
   });
 
@@ -889,23 +926,51 @@ describe("the state page", () => {
     // the coloured words sit inside the grey line, and only on the two changes
     expect(stats[0].querySelectorAll(".up, .down, .muted").length).toBeLessThanOrEqual(2);
     for (const el of Array.from(stats[0].querySelectorAll(".up, .down"))) expect(el.parentElement!.matches("dd.s")).toBe(true);
-    expect(text(d.querySelector("h2#tax-title"))).toBe("Tax");
-    expect(text(d.querySelector("h2#tax-title + .meta"))).toMatch(/^Cents a gallon, \d{4} federal table$/);
-    const tin = d.querySelector("section[aria-labelledby=tax-title] p.tin")!;
-    expect(text(tin)).toBe("Tax is already in the pump price above.");
-    expect(tin.nextElementSibling).toBe(stats[1]);
-    expect(Array.from(stats[1].querySelectorAll("dt")).map(text)).toEqual(["Ohio tax", "Federal tax", "Total tax", "Rank"]);
-    for (const dd of Array.from(stats[1].querySelectorAll("dd:not(.s)")).slice(0, 3)) expect(text(dd)).toMatch(/^\d+\.\d+¢$/);
-    expect(text(stats[1].querySelectorAll("dd:not(.s)")[3])).toMatch(/^(\d+(st|nd|rd|th) (highest|lowest)|Highest|Lowest)$/);
-    expect(Array.from(stats[1].querySelectorAll("dd.s")).map(text)).toEqual([
+    // the tax half on a state whose federal rate is still current (Ohio's is suspended for now)
+    const tn = doc(PAGES.tennessee);
+    const tnStats = tn.querySelectorAll("dl.stats");
+    expect(text(tn.querySelector("h2#tax-title"))).toBe("Tax");
+    expect(text(tn.querySelector("h2#tax-title + .meta"))).toBe(`Cents a gallon, federal ${site.tax!.reporting_period} table`);
+    const tin = tn.querySelector("section[aria-labelledby=tax-title] p.tin")!;
+    // the price above is a weekly average, never one pump's; and the table may be behind the state
+    expect(text(tin)).toBe(`Tax is already in the price above. From the federal ${site.tax!.reporting_period} table. Tennessee may have changed its rate since.`);
+    expect(tin.nextElementSibling).toBe(tnStats[1]);
+    expect(Array.from(tnStats[1].querySelectorAll("dt")).map(text)).toEqual(["Tennessee tax", "Federal tax", "Total tax", "Rank"]);
+    for (const dd of Array.from(tnStats[1].querySelectorAll("dd:not(.s)")).slice(0, 3)) expect(text(dd)).toMatch(/^\d+\.\d+¢$/);
+    expect(text(tnStats[1].querySelectorAll("dd:not(.s)")[3])).toMatch(/^(\d+(st|nd|rd|th) (highest|lowest)|Highest|Lowest)$/);
+    expect(Array.from(tnStats[1].querySelectorAll("dd.s")).map(text)).toEqual([
       expect.stringMatching(/^Rate set [A-Z][a-z]+ \d{4}$/),
       "Same in every state",
       "State plus federal",
       expect.stringMatching(/^Out of \d+ states ranked$/),
     ]);
     // no agency table codes outside the fold
-    const outside = text(d.querySelector("section[aria-labelledby=tax-title]")).replace(text(d.querySelector("section[aria-labelledby=tax-title] details.more")), "");
+    const outside = text(tn.querySelector("section[aria-labelledby=tax-title]")).replace(text(tn.querySelector("section[aria-labelledby=tax-title] details.more")), "");
     expect(outside).not.toMatch(/MF-121T|FHWA/);
+  });
+
+  it("shows what an out of date state changed in full view, never where it was checked", () => {
+    const year = site.tax!.reporting_period;
+    // Ohio's tax holiday ends January 2, 2027, and the build after that drops its note (see currentTax)
+    const holiday = Boolean(site.tax!.out_of_date.OH);
+    const pages = [["state/mo/index.html", "MO"], [PAGES.minnesota, "MN"], ...(holiday ? [[PAGES.ohio, "OH"]] : [])] as const;
+    for (const [file, code] of pages) {
+      const s = site.byCode.get(code)!;
+      expect(s.tax!.outOfDate, code).toBe(true);
+      const d = doc(file);
+      const tin = d.querySelector("section[aria-labelledby=tax-title] p.tin")!;
+      expect(text(tin), code).toBe(`Tax is already in the price above. ${s.tax!.stale} So the federal ${year} rate isn't shown or ranked here.`);
+      // outside the fold, so nobody has to open anything to see the rate is old
+      expect(tin.closest("details"), code).toBeNull();
+      const boxes = d.querySelectorAll("dl.stats")[1];
+      expect(Array.from(boxes.querySelectorAll("dd.w")).map(text), code).toEqual(["Out of date", "Unknown", "Not ranked"]);
+      // the sources stay in the data file
+      for (const url of site.tax!.out_of_date[code].sources) expect(html(file), code).not.toContain(url);
+    }
+    expect(text(doc("state/mo/index.html").querySelector("p.tin"))).toContain("Missouri raised its diesel tax to 29.5 cents on July 1, 2025.");
+    const oh = text(doc(PAGES.ohio).querySelector("p.tin"));
+    if (holiday) expect(oh).toContain("Ohio's diesel tax is suspended from October 4, 2026 through January 2, 2027.");
+    else expect(oh).toBe(`Tax is already in the price above. From the federal ${year} table. Ohio may have changed its rate since.`);
   });
 
   it("says DC is not listed and Minnesota is out of date, with no total and no rank", () => {
@@ -919,12 +984,12 @@ describe("the state page", () => {
     expect(text(mnTax.querySelector("dt"))).toBe("Minnesota tax");
     expect(Array.from(mnTax.querySelectorAll("dd.w")).map(text)).toEqual(["Out of date", "Unknown", "Not ranked"]);
     expect(text(mnTax.querySelector("dd.s"))).toBe("Our source is out of date");
-    expect(text(mn.querySelector("section[aria-labelledby=tax-title]"))).toContain("out of date");
+    expect(text(mn.querySelector("section[aria-labelledby=tax-title]"))).toContain("isn't shown or ranked");
   });
 
   it("gives California its own plate and no same price list", () => {
     const d = doc(PAGES.california);
-    expect(text(d.querySelector(".plate"))).toBe("California's own average");
+    expect(text(d.querySelector(".plate"))).toBe("California's own weekly average");
     expect(d.querySelector("section.peers, .nd .codes")).toBeNull();
     expect(d.querySelector("header [data-share] button")!.getAttribute("data-text")).toMatch(/^California diesel averaged \$\d\.\d{3} a gallon this week/);
   });
@@ -1386,11 +1451,64 @@ describe("the surcharge page", () => {
     const d = doc(PAGES.surcharge);
     const kids = Array.from(d.querySelectorAll("main > *")).filter((el) => el.tagName !== "SCRIPT" && el.tagName !== "NOSCRIPT");
     expect(kids.map((el) => (el.matches(".sc-head") ? "head" : el.matches("form#sc") ? "form" : el.matches(".sc-res") ? "answer"
-      : el.matches("p.note") ? "what it is" : el.matches("section.sc-w[aria-labelledby=sc-t-h]") ? "prices" : el.tagName))).toEqual(["head", "form", "answer", "what it is", "prices"]);
+      : el.matches("p.sc-tue") ? "tuesday" : el.matches("p.note") ? "what it is" : el.matches("section.sc-w[aria-labelledby=sc-t-h]") ? "prices" : el.tagName)))
+      .toEqual(["head", "form", "answer", "tuesday", "what it is", "prices"]);
     // the wide layout is for screens only, so paper and phones keep one column
     const css = [...html(PAGES.surcharge).matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("");
     const wide = css.slice(css.indexOf("@media screen and (min-width:1024px){"));
     expect(wide).toMatch(/^@media screen and \(min-width:1024px\)\{main\{[^}]*display:grid/);
-    expect(wide).toContain(".sc-w{grid-area:2/2/6}");
+    expect(wide).toContain(".sc-w{grid-area:2/2/7}");
+  });
+
+  it("asks under the answer, in one plain line, who wants it every Tuesday, as a link to a real page", () => {
+    const d = doc(PAGES.surcharge);
+    const line = d.querySelector("main > p.sc-tue")!;
+    expect(line.previousElementSibling!.matches(".sc-res")).toBe(true);
+    const a = line.querySelector("a")!;
+    expect(text(line)).toBe("Want this every Tuesday for your lanes and customers?");
+    expect(a.getAttribute("href")).toBe("/tuesday/");
+    // a page view is the signal, so nothing but the link: no script, no click handler
+    expect(a.getAttributeNames().sort()).toEqual(["href"]);
+  });
+});
+
+describe("the Tuesday fuel sheet page", () => {
+  const page = () => html(PAGES.tuesday);
+
+  it("says plainly it isn't built, what it would be, and asks who would use it", () => {
+    const d = doc(PAGES.tuesday);
+    expect(text(d.querySelector("h1"))).toBe("Tuesday fuel sheet");
+    expect(text(d.querySelector("title"))).toBe("Tuesday fuel sheet | DailyFuel");
+    const all = text(d.querySelector("main"));
+    expect(all).toContain("This isn't built yet.");
+    for (const part of ["DOE price for the region your contracts name", "fuel surcharge for each customer, by the mile or as a percent",
+      "Fuel cost per load at your truck's miles per gallon", "net fuel price"]) expect(all).toContain(part);
+    expect(all).toContain("How do you price fuel into your loads today?");
+    // no promise it exists, no price for it, nothing called live or daily
+    expect(all).not.toMatch(/\b(live|daily|subscribe|sign up now)\b/i);
+  });
+
+  it("sends a reply to a new GitHub issue with the title and three questions while there is no email, and says one is coming", () => {
+    const d = doc(PAGES.tuesday);
+    const a = Array.from(d.querySelectorAll("main a")).find((x) => x.getAttribute("href")!.startsWith(`${REPO_URL}/issues/new?`))!;
+    expect(text(a)).toBe("Tell us on GitHub");
+    const url = new URL(a.getAttribute("href")!);
+    expect(url.searchParams.get("title")).toBe("I'd use the Tuesday fuel sheet");
+    const asks = url.searchParams.get("body")!.split("\n").filter(Boolean);
+    expect(asks).toHaveLength(3);
+    expect(asks[0]).toMatch(/how many trucks/);
+    expect(asks[1]).toMatch(/price fuel into your loads today/);
+    expect(asks[2]).toMatch(/must the sheet show/);
+    expect(text(d.querySelector("main"))).toContain("We're choosing an email address for replies, so you can answer without an account soon.");
+  });
+
+  it("stays out of search results and the sitemap", () => {
+    const d = doc(PAGES.tuesday);
+    expect(d.querySelector('meta[name="robots"]')!.getAttribute("content")).toBe("noindex");
+    expect(d.querySelector('link[rel="canonical"]')).toBeNull();
+    const maps = readdirSync(dist).filter((f) => /^sitemap.*\.xml$/.test(f)).map((f) => readFileSync(resolve(dist, f), "utf8")).join("");
+    expect(maps).toContain("/surcharge/");
+    expect(maps).not.toContain("/tuesday/");
+    expect(page()).not.toMatch(/<script(?![^>]*(type="application\/(ld\+)?json"|src="\/_vercel))[^>]*>[^<]*fetch\(/);
   });
 });

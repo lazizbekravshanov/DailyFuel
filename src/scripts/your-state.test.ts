@@ -34,11 +34,11 @@ const DATA = {
     DE: ["Delaware", "R1Y"],
   },
   l: {
-    R30: ["$6.027", "Up 0.4¢", "from $6.023 last week.", "muted", "Gulf Coast average, same in 6 states"],
-    SCA: ["$8.039", "Up 27.5¢", "from $7.764 last week.", "up", "California's own average"],
-    R1Z: ["$6.096", "Down 2.1¢", "from $6.117 last week.", "down", "Lower Atlantic average, same in 6 states"],
-    R20: ["$6.526", "Down 15.4¢", "from $6.680 last week.", "down", "Midwest average, same in 15 states"],
-    R1Y: ["$6.312", "No change", "from last week.", "muted", "Central Atlantic average, same in 5 states and DC"],
+    R30: ["$6.027", "Up 0.4¢", "from $6.023 last week.", "muted", "Gulf Coast weekly average, shared by 6 states"],
+    SCA: ["$8.039", "Up 27.5¢", "from $7.764 last week.", "up", "California's own weekly average"],
+    R1Z: ["$6.096", "Down 2.1¢", "from $6.117 last week.", "down", "Lower Atlantic weekly average, shared by 6 states"],
+    R20: ["$6.526", "Down 15.4¢", "from $6.680 last week.", "down", "Midwest weekly average, shared by 15 states"],
+    R1Y: ["$6.312", "No change", "from last week.", "muted", "Central Atlantic weekly average, shared by 5 states and DC"],
     "": ["", "No weekly price", "", "muted", "The weekly survey does not cover this state."],
   },
 };
@@ -157,7 +157,7 @@ describe("the your state answer, filled from a saved state", () => {
     expect(text("p")).toBe("$6.526");
     expect(text("c")).toBe("Down 15.4¢");
     expect(text("f")).toBe("from $6.680 last week.");
-    expect(text("l")).toBe("Midwest average, same in 15 states");
+    expect(text("l")).toBe("Midwest weekly average, shared by 15 states");
     expect($("[data-ys-open]").getAttribute("href")).toBe("/state/oh/");
     expect($("[data-ys-open]").textContent).toBe("Open the Ohio page");
   });
@@ -178,7 +178,7 @@ describe("the your state answer, filled from a saved state", () => {
     expect(r.text("c")).toBe("No change");
     expect(r.text("f")).toBe("from last week.");
     expect(r.$("[data-ys] [data-f=c]").getAttribute("class")).toBe("muted");
-    expect(r.text("l")).toBe("Central Atlantic average, same in 5 states and DC");
+    expect(r.text("l")).toBe("Central Atlantic weekly average, shared by 5 states and DC");
   });
 
   it("never borrows a number for Alaska or Hawaii", () => {
@@ -196,11 +196,11 @@ describe("the your state answer, filled from a saved state", () => {
   });
 
   it("gives California its own plate, the one its page and its card print", () => {
-    expect(run({ stored: "CA" }).text("l")).toBe("California's own average");
+    expect(run({ stored: "CA" }).text("l")).toBe("California's own weekly average");
   });
 
   it("says whose average every priced state reads, never that the state was measured on its own", () => {
-    for (const code of ["AL", "FL", "OH", "TX", "DE"]) expect(run({ stored: code }).text("l")).toMatch(/ average, same in \d+ states( and DC)?$/);
+    for (const code of ["AL", "FL", "OH", "TX", "DE"]) expect(run({ stored: code }).text("l")).toMatch(/ weekly average, shared by \d+ states( and DC)?$/);
   });
 
   it("sets the picker to the saved state once the page has parsed", () => {

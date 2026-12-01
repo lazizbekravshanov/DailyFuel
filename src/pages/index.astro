@@ -133,10 +133,10 @@ const quotesScript = inlineCall(quotes, "document");
           the first screen even at 320 by 568, and the pitch right under it. */}
       <div class="pitch">
         <p><b>{says.lead}</b> {says.rest}</p>
+        {/* the money tools first: the surcharge, then a trip's fuel cost; the map is in the header */}
         <p class="go-to">
-          <a class="btn" href={tripHref(SAMPLE_TRIP.from, SAMPLE_TRIP.to)}>Try Chicago to Denver</a>
-          <a class="btn" href="/map/">Truck stop map</a>
           <a class="btn" href="/surcharge/">Fuel surcharge</a>
+          <a class="btn" href={tripHref(SAMPLE_TRIP.from, SAMPLE_TRIP.to)}>Try Chicago to Denver</a>
         </p>
       </div>
       {then && <p class="then">{then}</p>}

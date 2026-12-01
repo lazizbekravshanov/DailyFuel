@@ -49,21 +49,26 @@ const aaa = aaaMode ? latest.aaa : null;
 const name = shortName(s);
 const toMap = mapLink(name, loadMapData().points.filter((p) => p.state === s.code).map((p) => p.kind));
 
-// The head says whose number it is: "Ohio diesel: Midwest average $6.526,
-// down 15.4¢ | DailyFuel". California and AAA's daily prices are the state's own.
+// The head says it is a diesel price and whose: "Ohio diesel price: Midwest
+// weekly average $5.671 | DailyFuel", the one average every Midwest state
+// shows. California's weekly average is its own, Alaska and Hawaii have no
+// survey, and AAA's daily prices are the state's own.
 const said = move && move.change !== null ? `, ${spokenChange(move.change).replace(" cents", "¢")}` : "";
-const regional = !aaaMode && s.eia_series && s.eia_series !== "SCA" && s.regionName;
+const region = s.eia_series === "R5XCA" ? "West Coast (outside California)" : s.regionName;
 const title = !move
-  ? `${s.name} diesel | DailyFuel`
-  : regional
-    ? `${s.name} diesel: ${s.regionName} average ${formatPrice(move.price)}${said} | DailyFuel`
-    : `${s.name} diesel ${formatPrice(move.price)} a gallon${said} | DailyFuel`;
+  ? `${s.name} diesel price${noSurvey ? ": no weekly survey" : ""} | DailyFuel`
+  : aaaMode
+    ? `${s.name} diesel price ${formatPrice(move.price)} a gallon${said} | DailyFuel`
+    : s.eia_series && s.eia_series !== "SCA"
+      ? `${s.name} diesel price: ${region} weekly average ${formatPrice(move.price)} | DailyFuel`
+      : `${s.name} diesel price: weekly average ${formatPrice(move.price)} | DailyFuel`;
 const description = stateDescription(s, site);
 const shareText = stateShareText(s, site);
 
-// The plate says whose number it is: "Midwest average, same in 15 states",
-// "California's own average", or AAA's daily figure. A box on a wide screen,
-// a plain line on a phone.
+// The plate says whose number it is, and that it is a weekly average the
+// region's states share: "Midwest weekly average, shared by 15 states",
+// "California's own weekly average", or AAA's daily figure. A box on a wide
+// screen, a plain line on a phone.
 const plate = !move ? null : aaaMode ? "AAA daily average" : regionLabel(s, site);
 
 // The change in words, its ink only on the change: "Down 15.4¢ from $6.680 last week."

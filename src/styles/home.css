@@ -50,6 +50,16 @@
   }
 }
 
+/* what each state with an old tax rate changed, under the quote table */
+.tq ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tq li + li {
+  margin-top: 4px;
+}
+
 /* the quote table (every state) and the region board */
 .q table {
   min-width: 740px;

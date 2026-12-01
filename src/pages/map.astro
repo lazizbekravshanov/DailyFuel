@@ -81,7 +81,7 @@ const description =
         <section class="mp-rt" id="trip" aria-labelledby="rt-h">
           <div class="sh">
             <h2 id="rt-h">Prices along a trip</h2>
-            <p class="meta">{cfg.wk}{taxYear && <> <span class="dot">·</span> {taxYear} state tax</>}</p>
+            <p class="meta">{cfg.wk}{taxYear && <> <span class="dot">·</span> federal {taxYear} tax table</>}</p>
           </div>
           {/* a trip to try, for a first look: the address takes it (see map.ts) */}
           <p class="fine rt-try"><a href="#Chicago%2C%20IL%7CDenver%2C%20CO">Try Chicago to Denver</a></p>
@@ -102,6 +102,7 @@ const description =
           <div id="rt-out"></div>
           <p class="note">
             The line follows the main freight highways, not turn by turn directions, so check your own route for height and weight limits. Each price is the region's weekly average, and pumps in one state can differ by more than a dollar, so check the chain's website for today's price.
+            {taxYear && ` State tax is from the federal ${taxYear} table, and a state may have changed its rate since.`}
           </p>
           {/* the printed trip sheet's credit for its stops, scales and state lines, as Map credits names them; paper only */}
           <p class="fine po">
@@ -720,6 +721,15 @@ const description =
   .rfuel {
     margin: 6px 0 0;
   }
+  /* the Tuesday fuel sheet's way in, under the fuel line; screen only */
+  .rtue {
+    margin: 4px 0 0;
+  }
+  .rtue a {
+    display: inline-block;
+    min-height: 24px;
+    line-height: 24px;
+  }
   .rf {
     width: auto;
     min-width: 0;
@@ -912,6 +922,7 @@ const description =
     .trip #rt,
     .trip #rt-st,
     .rt-try,
+    .rtue,
     .mp-te {
       display: none;
     }

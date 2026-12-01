@@ -66,22 +66,22 @@ describe("the plate under the price", () => {
   const sd = site();
 
   it("names the region and how many share its price", () => {
-    expect(regionPlate(at(sd, "OH"), sd)).toBe("Midwest average, same in 15 states");
-    expect(regionPlate(at(sd, "FL"), sd)).toBe("Lower Atlantic average, same in 6 states");
-    expect(regionPlate(at(sd, "CO"), sd)).toBe("Rocky Mountain average, same in 5 states");
+    expect(regionPlate(at(sd, "OH"), sd)).toBe("Midwest weekly average, shared by 15 states");
+    expect(regionPlate(at(sd, "FL"), sd)).toBe("Lower Atlantic weekly average, shared by 6 states");
+    expect(regionPlate(at(sd, "CO"), sd)).toBe("Rocky Mountain weekly average, shared by 5 states");
   });
 
   it("counts DC apart from the states in the Central Atlantic", () => {
-    expect(regionPlate(at(sd, "NY"), sd)).toBe("Central Atlantic average, same in 5 states and DC");
-    expect(regionPlate(at(sd, "DC"), sd)).toBe("Central Atlantic average, same in 5 states and DC");
+    expect(regionPlate(at(sd, "NY"), sd)).toBe("Central Atlantic weekly average, shared by 5 states and DC");
+    expect(regionPlate(at(sd, "DC"), sd)).toBe("Central Atlantic weekly average, shared by 5 states and DC");
   });
 
   it("says the West Coast outside California plainly", () => {
-    expect(regionPlate(at(sd, "WA"), sd)).toBe("West Coast average outside California, same in 4 states");
+    expect(regionPlate(at(sd, "WA"), sd)).toBe("West Coast weekly average outside California, shared by 4 states");
   });
 
   it("gives California its own, and says why Alaska and Hawaii have none, so every state carries one", () => {
-    expect(regionPlate(at(sd, "CA"), sd)).toBe("California's own average");
+    expect(regionPlate(at(sd, "CA"), sd)).toBe("California's own weekly average");
     expect(regionPlate(at(sd, "AK"), sd)).toBe(NO_SURVEY_PLATE);
     expect(regionPlate(at(sd, "HI"), sd)).toBe("No weekly survey here");
   });
@@ -113,10 +113,10 @@ describe("the plate under the price", () => {
     for (const s of sd.states) {
       if (s.eia_series) expect(eiaPlate(s, sd)).toBe(regionPlate(s, sd));
     }
-    expect(regionAverage(at(aaa, "WA"), aaa)).toBe("West Coast average outside California, same in 4 states");
-    expect(eiaPlate(at(aaa, "WA"), aaa)).toBe("West Coast average outside California, same in 4 states");
+    expect(regionAverage(at(aaa, "WA"), aaa)).toBe("West Coast weekly average outside California, shared by 4 states");
+    expect(eiaPlate(at(aaa, "WA"), aaa)).toBe("West Coast weekly average outside California, shared by 4 states");
     expect(regionAverage(at(aaa, "CA"), aaa)).toBeNull();
-    expect(eiaPlate(at(aaa, "CA"), aaa)).toBe("California's own average");
+    expect(eiaPlate(at(aaa, "CA"), aaa)).toBe("California's own weekly average");
     expect(regionAverage(at(aaa, "AK"), aaa)).toBeNull();
     expect(eiaPlate(at(aaa, "AK"), aaa)).toBeNull();
   });
@@ -137,8 +137,8 @@ describe("your state data for the home page answer (yourStateJson)", () => {
   it("prints each region's line once, since its states share it, the way the page prints money", () => {
     const j = yourStateJson(site());
     expect(Object.keys(j.l).sort()).toEqual(["", "R1X", "R1Y", "R1Z", "R20", "R30", "R40", "R5XCA", "SCA"]);
-    expect(line(j, "OH")).toEqual(["$6.250", "Up 30.4¢", "from $5.946 last week.", "up", "Midwest average, same in 15 states"]);
-    expect(line(j, "FL")).toEqual(["$6.096", "Down 2.1¢", "from $6.117 last week.", "down", "Lower Atlantic average, same in 6 states"]);
+    expect(line(j, "OH")).toEqual(["$6.250", "Up 30.4¢", "from $5.946 last week.", "up", "Midwest weekly average, shared by 15 states"]);
+    expect(line(j, "FL")).toEqual(["$6.096", "Down 2.1¢", "from $6.117 last week.", "down", "Lower Atlantic weekly average, shared by 6 states"]);
     expect(line(j, "IN")).toBe(line(j, "OH"));
   });
 
@@ -148,7 +148,7 @@ describe("your state data for the home page answer (yourStateJson)", () => {
       expect(j.s[code][1]).toBe("");
       expect(line(j, code)).toEqual(["", "No weekly price", "", "muted", "The weekly survey does not cover this state."]);
     }
-    expect(line(j, "CA")).toEqual(expect.arrayContaining(["$8.039", "California's own average"]));
+    expect(line(j, "CA")).toEqual(expect.arrayContaining(["$8.039", "California's own weekly average"]));
   });
 
   it("follows the bins for the ink, so a tiny change prints but stays muted", () => {

@@ -215,7 +215,7 @@ describe("who the site is for", () => {
   it("says it in one line under the price: free, for drivers, and more than a price", () => {
     const weekly = pitch(false);
     expect(`${weekly.lead} ${weekly.rest}`).toBe(
-      "Free for truck drivers: the weekly DOE diesel price for your region, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up.",
+      "Free for truck drivers: the weekly DOE diesel price for your region, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up.",
     );
     // AAA's daily prices are per state; DOE's are per region, and the line never says otherwise
     expect(pitch(true).rest).toMatch(/^today's diesel price for your state, /);
@@ -233,7 +233,7 @@ describe("who the site is for", () => {
   it("names the site in the link preview, with this week's U.S. price first", () => {
     expect(HOME_OG_TITLE).toBe("DailyFuel: free diesel prices and trip fuel costs for truck drivers");
     expect(homeOgDescription(6.285, 0.318, false)).toBe(
-      "U.S. diesel is $6.285 a gallon, up 31.8¢ this week. Free for truck drivers: the weekly DOE diesel price for your region, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up.",
+      "U.S. diesel is $6.285 a gallon, up 31.8¢ this week. Free for truck drivers: the weekly DOE diesel price for your region, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up.",
     );
     expect(homeOgDescription(6.285, 0, false)).toMatch(/^U\.S\. diesel is \$6\.285 a gallon, unchanged this week\. Free for truck drivers: /);
     expect(homeOgDescription(6.1, -0.021, true)).toMatch(/^U\.S\. diesel is \$6\.100 a gallon, down 2\.1¢ since yesterday\. Free for truck drivers: today's /);
@@ -352,7 +352,7 @@ describe.skipIf(!HAS_BUILD)("the built home page on a phone", () => {
     if (oh[3] === "down") expect(oh[1]).toMatch(/^Down /);
     if (/^No change$/.test(oh[1])) expect(oh[3]).toBe("muted");
     // a regional average, said as one, never as Ohio's own measured price
-    expect(oh[4]).toMatch(/^Midwest average, same in \d+ states$/);
+    expect(oh[4]).toMatch(/^Midwest weekly average, shared by \d+ states$/);
     for (const code of ["AK", "HI"]) {
       expect(data.s[code][1]).toBe("");
       expect(data.l[""]).toEqual(["", "No weekly price", "", "muted", "The weekly survey does not cover this state."]);

@@ -11,11 +11,12 @@ import type { SiteData, StateView } from "./site.ts";
 export const NO_SURVEY_PLATE = "No weekly survey here";
 
 /**
- * The plate on the your state strip while EIA is the source: "EIA Midwest
- * average, 15 states", "EIA California average", or for the two states EIA
- * doesn't survey, why there is none. The state page and the share card print
- * the same words (eiaPlate), so the strip never disagrees with the page it
- * opens. Null once AAA's per state prices are on, or under a missing price.
+ * The plate on the your state strip while EIA is the source: "Midwest weekly
+ * average, shared by 15 states", "California's own weekly average", or for
+ * the two states EIA doesn't survey, why there is none. The state page and
+ * the share card print the same words (eiaPlate), so the strip never
+ * disagrees with the page it opens. Null once AAA's per state prices are on,
+ * or under a missing price.
  */
 export function regionPlate(s: StateView, site: SiteData): string | null {
   if (site.mode !== "eia_only") return null;
@@ -30,13 +31,14 @@ export function regionPlate(s: StateView, site: SiteData): string | null {
  */
 export function eiaPlate(s: StateView, site: SiteData): string | null {
   if (!s.eia_series || !s.regionName) return null;
-  if (s.eia_series === "SCA") return "California's own average";
-  return regionAverage(s, site) ?? `${s.regionName} average`;
+  if (s.eia_series === "SCA") return "California's own weekly average";
+  return regionAverage(s, site) ?? `${s.regionName} weekly average`;
 }
 
 /**
- * Whose average a shared EIA price is, with the count of who shares it:
- * "Midwest average, same in 15 states". Null when the region is one place
+ * Whose average a shared EIA price is, said plainly as the weekly average
+ * the region's states share, with how many share it: "Midwest weekly
+ * average, shared by 15 states". Null when the region is one place
  * (California) or none (Alaska, Hawaii).
  */
 export function regionAverage(s: StateView, site: SiteData): string | null {
@@ -45,7 +47,7 @@ export function regionAverage(s: StateView, site: SiteData): string | null {
   if (members.length < 2) return null;
   // "West Coast outside California" reads better split around "average"
   const [region, tail] = s.eia_series === "R5XCA" ? ["West Coast", " outside California"] : [s.regionName, ""];
-  return `${region} average${tail}, same in ${countPlaces(members, false)}`;
+  return `${region} weekly average${tail}, shared by ${countPlaces(members, false)}`;
 }
 
 /** What the strip says in place of a plate once AAA's daily prices are the source. */
@@ -91,7 +93,7 @@ export function yourStateData(site: SiteData): YourStateEntry[] {
  * key of the line it reads, and each line once, since a region's states
  * share it. A line is the price, the change in words, the rest of that
  * sentence, the ink of the change, and the plate:
- *   {"s":{"OH":["Ohio","R20"],...},"l":{"R20":["$6.526","Down 15.4¢","from $6.680 last week.","down","Midwest average, same in 15 states"],...}}
+ *   {"s":{"OH":["Ohio","R20"],...},"l":{"R20":["$6.526","Down 15.4¢","from $6.680 last week.","down","Midwest weekly average, shared by 15 states"],...}}
  * A state with no price (Alaska, Hawaii) reads the "" line: no price, "No
  * weekly price" in the change's slot, and why.
  */

@@ -255,16 +255,16 @@ export function homeMeta({ price, change, daily, priced, regions }: DescriptionI
 /**
  * Who the site is for and what it does, in one breath: the line under the
  * U.S. price, and the share preview's description after the price.
- *   "Free for truck drivers: the weekly DOE diesel price for your region, trip
- *    fuel cost by state, a truck stop map and a fuel surcharge calculator. No
- *    ads, no sign up."
+ *   "Free for truck drivers: the weekly DOE diesel price for your region, a
+ *    fuel surcharge calculator, trip fuel cost by state and a truck stop map.
+ *    No ads, no sign up." The money tools come first, like its buttons.
  * While EIA is the source it says region, never state: DOE prices regions.
  */
 export function pitch(daily: boolean): { lead: string; rest: string } {
   const price = daily ? "today's diesel price for your state" : "the weekly DOE diesel price for your region";
   return {
     lead: "Free for truck drivers:",
-    rest: `${price}, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up.`,
+    rest: `${price}, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up.`,
   };
 }
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "dailyfuel/state-diesel-tax/1",
+  "$id": "dailyfuel/state-diesel-tax/2",
   "title": "State diesel excise tax, cents per gallon, from FHWA table MF-121T",
   "type": "object",
   "additionalProperties": false,
@@ -20,7 +20,7 @@
   ],
   "properties": {
     "schema": {
-      "const": "dailyfuel/state-diesel-tax/1"
+      "const": "dailyfuel/state-diesel-tax/2"
     },
     "source": {
       "type": "string",
@@ -983,10 +983,9 @@
       }
     },
     "out_of_date": {
-      "description": "States whose FHWA rate is known to be out of date. The site shows them as out of date and leaves them out of the ranking.",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
+      "description": "States whose FHWA rate is known to be out of date, each with a note saying what changed and when, the sources it was checked against and the day it was checked. The site shows them as out of date and leaves them out of the ranking. An entry with until applies through that day only; the site drops it after.",
+      "type": "object",
+      "propertyNames": {
         "enum": [
           "AL",
           "AK",
@@ -1040,6 +1039,9 @@
           "WI",
           "WY"
         ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/stale"
       }
     },
     "notes": {
@@ -1250,12 +1252,52 @@
           "type": "string",
           "minLength": 1
         }
-      }
+      },
+      "description": "Notes that hold whatever the date: what a state's figure covers, or why there is none. Out of date notes live in out_of_date."
     },
     "scope": {
       "description": "What the table counts and leaves out, from FHWA's footnote (1), in DailyFuel's words.",
       "type": "string",
       "minLength": 1
+    }
+  },
+  "$defs": {
+    "stale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "note",
+        "sources",
+        "checked"
+      ],
+      "properties": {
+        "note": {
+          "description": "What the state changed and when, in plain words. Shown on the site.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "description": "Where the change was checked. Kept in the data file, never shown on the site.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          }
+        },
+        "checked": {
+          "description": "The day the change was checked.",
+          "type": "string",
+          "format": "date"
+        },
+        "until": {
+          "description": "The last day a temporary change applies, such as a tax holiday. The site drops the entry after this day.",
+          "type": "string",
+          "format": "date"
+        }
+      }
     }
   }
 }

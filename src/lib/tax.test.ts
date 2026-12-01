@@ -2,21 +2,26 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { loadRawData, type TaxFile } from "./data.ts";
+import { loadRawData, type StaleTax, type TaxFile } from "./data.ts";
 import {
-  formatCpg, inSentence, newestRate, ordinal, quoteCpg, rankLabel, sinceLabel, spokenCpg,
-  taxViews, taxVintage, toMils,
+  currentTax, formatCpg, inSentence, newestRate, ordinal, quoteCpg, rankLabel, sinceLabel, spokenCpg,
+  taxSourceLine, taxViews, taxVintage, toMils,
 } from "./tax.ts";
+
+/** An out of date entry the way the file holds one, with a made up source. */
+const stale = (note: string, until?: string): StaleTax => ({
+  note, sources: ["https://example.org/rates"], checked: "2026-12-01", ...(until ? { until } : {}),
+});
 
 function file(
   states: Record<string, number | null>,
   notes: Record<string, string> = {},
-  extra: { effective?: Record<string, string | null>; out_of_date?: string[] } = {},
+  extra: { effective?: Record<string, string | null>; out_of_date?: Record<string, StaleTax> } = {},
 ): TaxFile {
   const effective = extra.effective ??
     Object.fromEntries(Object.entries(states).map(([code, v]) => [code, v === null ? null : "2024-01-01"]));
   return {
-    schema: "dailyfuel/state-diesel-tax/1",
+    schema: "dailyfuel/state-diesel-tax/2",
     source: "FHWA Highway Statistics, table MF-121T",
     source_url: "https://www.fhwa.dot.gov/policyinformation/statistics/2024/xls/mf121t.xlsx",
     reporting_period: "2024",
@@ -25,7 +30,7 @@ function file(
     federal_cpg: 24.4,
     states,
     effective,
-    out_of_date: extra.out_of_date ?? [],
+    out_of_date: extra.out_of_date ?? {},
     notes,
     scope: "This counts state taxes charged by the gallon. Sales taxes, local fuel taxes and some other state taxes on fuel aren't in it, so what you pay can be more.",
   };
@@ -135,11 +140,65 @@ describe("tax views", () => {
   it("leaves an out of date rate out of the total and the ranking", () => {
     // FHWA's Utah row is 31 cents from 2021. Ranked, it would sit above Ohio's
     // 30 and push Ohio down a place with a wrong number.
-    const views = taxViews(file({ PA: 74.1, UT: 31, OH: 30, AK: 8 }, { UT: "out of date" }, { out_of_date: ["UT"] }));
-    expect(views.get("UT")).toMatchObject({ state: 31, total: null, rank: null, outOfDate: true, ranked: 3 });
+    const views = taxViews(file({ PA: 74.1, UT: 31, OH: 30, AK: 8 }, {}, { out_of_date: { UT: stale("Utah changed it.") } }));
+    expect(views.get("UT")).toMatchObject({ state: 31, total: null, rank: null, outOfDate: true, ranked: 3, stale: "Utah changed it.", note: null });
     expect(views.get("OH")!.rank).toBe(2);
     expect(views.get("OH")!.total).toBe(54.4);
-    expect(views.get("PA")!.outOfDate).toBe(false);
+    expect(views.get("PA")).toMatchObject({ outOfDate: false, stale: null });
+  });
+
+  it("keeps what a state changed apart from the note on what its figure covers", () => {
+    const views = taxViews(file({ AZ: 26 }, { AZ: "The truck rate." }, { out_of_date: { AZ: stale("Arizona changed it.") } }));
+    expect(views.get("AZ")).toMatchObject({ stale: "Arizona changed it.", note: "The truck rate.", outOfDate: true });
+  });
+});
+
+describe("a change that ends", () => {
+  // Ohio's tax holiday runs through January 2, 2027; FHWA's 47 cents is right again after it
+  const holiday = file({ PA: 74.1, OH: 47, MO: 27, AK: 8 }, {}, {
+    out_of_date: { OH: stale("Ohio's diesel tax is suspended.", "2027-01-02"), MO: stale("Missouri raised it.") },
+  });
+
+  it("stays out of date through its last day", () => {
+    for (const day of ["2026-12-01", "2027-01-01", "2027-01-02"]) {
+      const kept = currentTax(holiday, day);
+      expect(Object.keys(kept.out_of_date), day).toEqual(["OH", "MO"]);
+      expect(taxViews(kept).get("OH"), day).toMatchObject({ outOfDate: true, stale: "Ohio's diesel tax is suspended.", rank: null });
+    }
+  });
+
+  it("drops the note at the first build after it ends, and ranks the state again on the federal figure", () => {
+    const after = currentTax(holiday, "2027-01-03");
+    expect(Object.keys(after.out_of_date)).toEqual(["MO"]);
+    const oh = taxViews(after).get("OH")!;
+    expect(oh).toMatchObject({ outOfDate: false, stale: null, state: 47, total: 71.4, rank: 2, ranked: 3 });
+    // one with no end stays until someone takes it off the list
+    expect(taxViews(currentTax(holiday, "2031-06-30")).get("MO")!.stale).toBe("Missouri raised it.");
+    // the file read from disk isn't changed, only the copy the build renders
+    expect(Object.keys(holiday.out_of_date)).toEqual(["OH", "MO"]);
+  });
+
+  it("hands back the same file when nothing has ended", () => {
+    expect(currentTax(holiday, "2026-12-01")).toBe(holiday);
+  });
+});
+
+describe("where the figure comes from", () => {
+  const views = taxViews(file({ TN: 27, MO: 27, DC: null }, {}, {
+    out_of_date: { MO: stale("Missouri raised its diesel tax to 29.5 cents on July 1, 2025.") },
+  }));
+
+  it("says the federal table, and that the state may have changed it since", () => {
+    expect(taxSourceLine(views.get("TN")!, "Tennessee", "2024")).toBe("From the federal 2024 table. Tennessee may have changed its rate since.");
+  });
+
+  it("says what an out of date state changed instead", () => {
+    expect(taxSourceLine(views.get("MO")!, "Missouri", "2024")).toBe(
+      "Missouri raised its diesel tax to 29.5 cents on July 1, 2025. So the federal 2024 rate isn't shown or ranked here.");
+  });
+
+  it("says when the table has no rate", () => {
+    expect(taxSourceLine(views.get("DC")!, "DC", "2024")).toBe("The federal 2024 table has no diesel rate for DC.");
   });
 });
 
@@ -182,8 +241,7 @@ describe("labels", () => {
     });
     expect(newestRate(tax)).toBe("2024-10-01");
     expect(taxVintage(tax)).toBe(
-      "From the 2024 federal highway table. The newest rate in it took effect in October 2024, and many states change their " +
-      "rate every year, so it may be different now.");
+      "The newest rate in the federal 2024 table took effect in October 2024, and many states change their rate every year.");
     expect(taxVintage(tax)).not.toContain("2025");
     // plain words for drivers: no agency initials
     expect(taxVintage(tax)).not.toContain("FHWA");
@@ -217,18 +275,35 @@ describe("the tax file on disk", () => {
     expect(tax!.states.PA).toBe(74.1);
     expect(tax!.states.DC).toBeNull();
     expect(tax!.scope.length).toBeGreaterThan(0);
-    expect(tax!.out_of_date).toEqual(["MN", "UT"]);
+    expect(Object.keys(tax!.out_of_date)).toEqual([
+      "AL", "CA", "CT", "FL", "GA", "IL", "IN", "MD", "MI", "MN", "MS", "MO", "NE", "NJ", "NC", "OH", "RI", "UT", "VA", "WA",
+    ]);
     expect(tax!.effective.MN).toBe("2012-07-01");
     expect(tax!.effective.UT).toBe("2021-01-01");
+    // the federal numbers stay the federal table's; only the notes say what changed
+    expect(tax!.states.MO).toBe(27);
+    expect(tax!.out_of_date.MO.note).toBe("Missouri raised its diesel tax to 29.5 cents on July 1, 2025.");
+    expect(tax!.out_of_date.OH.until).toBe("2027-01-02");
+    for (const [code, e] of Object.entries(tax!.out_of_date)) {
+      expect(e.sources.length, code).toBeGreaterThan(0);
+      expect(e.note, code).not.toMatch(/[–—]| - /);
+      expect(tax!.notes[code], code).toBeUndefined();
+    }
   });
 
-  it("ranks the real file without the stale Utah and Minnesota rates", () => {
-    const views = taxViews(loadRawData("data").tax!);
-    expect(views.get("UT")!.rank).toBeNull();
-    expect(views.get("MN")!.rank).toBeNull();
-    expect(views.get("PA")!.ranked).toBe(48);
+  it("ranks the real file without the stale rates", () => {
+    const views = taxViews(currentTax(loadRawData("data").tax!, "2026-12-01"));
+    for (const code of ["UT", "MN", "MO", "OH"]) expect(views.get(code)!.rank, code).toBeNull();
+    // 51 less DC, which has no rate, and the 20 out of date
+    expect(views.get("PA")!.ranked).toBe(30);
     expect(rankLabel(views.get("PA")!)).toBe("Highest");
     expect(rankLabel(views.get("AK")!)).toBe("Lowest");
+  });
+
+  it("ranks Ohio again once its tax holiday is over", () => {
+    const views = taxViews(currentTax(loadRawData("data").tax!, "2027-01-03"));
+    expect(views.get("OH")).toMatchObject({ outOfDate: false, stale: null, state: 47 });
+    expect(views.get("PA")!.ranked).toBe(31);
   });
 
   it("keeps tax out of the price snapshot", () => {
@@ -249,8 +324,20 @@ describe("the tax file on disk", () => {
     expect(() => loadRawData(copyOfData((d) => { delete d.states.OH; }))).toThrow(/state_diesel_tax\.json/);
   });
 
-  it("refuses an out of date state with no note saying why", () => {
-    expect(() => loadRawData(copyOfData((d) => { delete d.notes.UT; }))).toThrow(/UT out of date without a note/);
+  it("refuses an out of date state with no note saying why, or no source", () => {
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.UT.note = "  "; }))).toThrow(/UT out of date without a note/);
+    expect(() => loadRawData(copyOfData((d) => { delete d.out_of_date.UT.note; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.UT.sources = []; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.XX = d.out_of_date.UT; }))).toThrow(/state_diesel_tax\.json/);
+  });
+
+  it("refuses an end date that isn't a date, or comes before the change was checked", () => {
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.OH.until = "soon"; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.OH.until = "2026-01-01"; }))).toThrow(/OH out of date until 2026-01-01/);
+  });
+
+  it("refuses the old file shape, where out of date was a bare list", () => {
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date = ["MN", "UT"]; }))).toThrow(/state_diesel_tax\.json/);
   });
 
   it("refuses a rate with no effective date", () => {

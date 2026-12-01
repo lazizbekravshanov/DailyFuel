@@ -60,8 +60,9 @@ export default defineConfig({
   trailingSlash: "ignore",
   integrations: [
     sitemap({
-      // share card images are not pages
-      filter: (page) => !page.includes("/og/"),
+      // share card images are not pages, and the Tuesday fuel sheet, which
+      // isn't built, is a question to visitors, not a page to find
+      filter: (page) => !page.includes("/og/") && !page.includes("/tuesday/"),
       serialize(item) {
         return lastmod ? { ...item, lastmod } : item;
       },

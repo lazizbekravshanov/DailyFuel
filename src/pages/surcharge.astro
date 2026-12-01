@@ -6,7 +6,8 @@
 // the newest week, a $1.25 base and 6 MPG, so the page reads right before its
 // script runs, or with none; the script (src/scripts/surcharge.js) works out
 // the rest and keeps the base and the MPG on this device. Under it, a few lines
-// on what a surcharge is, then the DOE prices for the last four weeks: every
+// on what a surcharge is (after one line to the Tuesday fuel sheet, which
+// isn't built yet), then the DOE prices for the last four weeks: every
 // price a row, so the table fits a phone, which shows two of the weeks. A wide
 // screen puts the prices beside the calculator instead of under it.
 import Base from "../layouts/Base.astro";
@@ -21,6 +22,7 @@ import {
   surcharge, SURCHARGE_SERIES, SURCHARGE_WEEKS,
 } from "../lib/surcharge.ts";
 import type { SeriesKey } from "../lib/data.ts";
+import { TUESDAY_ASK, TUESDAY_PATH } from "../lib/tuesday.ts";
 
 const site = getSite();
 const weekly = site.weekly;
@@ -112,6 +114,8 @@ const description =
         <p id="sc-used" class="sc-used">{first.used}</p>
         <p id="sc-say" class="sr-only" role="status"></p>
       </div>
+      {/* a plain link to a page, so its visits count who wants it */}
+      <p class="note sc-tue"><a href={TUESDAY_PATH}>{TUESDAY_ASK}</a></p>
       <noscript><p class="fine">Changing the numbers needs JavaScript.</p></noscript>
       <p class="note">
         A fuel surcharge pays you for what diesel costs over your contract's base price, worked out by the mile. Your
@@ -163,6 +167,11 @@ const description =
 </Base>
 
 <style is:global>
+  .sc-tue a {
+    display: inline-block;
+    min-height: 24px;
+    line-height: 24px;
+  }
   .sc-head {
     padding: 18px 0 2px;
   }
@@ -267,7 +276,7 @@ const description =
   @media screen and (min-width: 1024px) {
     main {
       display: grid;
-      grid-template: repeat(4, auto) 1fr / repeat(2, minmax(0, 1fr));
+      grid-template: repeat(5, auto) 1fr / repeat(2, minmax(0, 1fr));
       column-gap: 48px;
     }
     main > * {
@@ -281,7 +290,7 @@ const description =
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     }
     .sc-w {
-      grid-area: 2 / 2 / 6;
+      grid-area: 2 / 2 / 7;
     }
     .sc-w .sh {
       margin-top: 18px;

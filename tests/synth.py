@@ -371,10 +371,10 @@ def tax_rates() -> dict[str, object]:
     out["Utah"] = 0.31
     # The stale rows FHWA really has must match taxes.OUT_OF_DATE, or the out
     # of date check stops the parse. Utah is already set above in dollars.
-    for code, (_, cents, _) in taxes.OUT_OF_DATE.items():
+    for code, stale in taxes.OUT_OF_DATE.items():
         name = STATES.by_code(code).name
         if name not in ("Massachusetts", "Utah"):
-            out[name] = float(cents)
+            out[name] = float(stale.cents)
     return out
 
 
@@ -400,8 +400,8 @@ def tax_effective() -> dict[str, str]:
     01/01/21) are there by construction and the out of date check passes.
     """
     out: dict[str, str] = {}
-    for code, (since, _, _) in taxes.OUT_OF_DATE.items():
-        y, m, d = since.split("-")
+    for code, stale in taxes.OUT_OF_DATE.items():
+        y, m, d = stale.since.split("-")
         out[STATES.by_code(code).name] = f"{m}/{d}/{y[2:]}"
     return out
 
