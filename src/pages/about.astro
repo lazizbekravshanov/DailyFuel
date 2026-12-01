@@ -115,7 +115,8 @@ const description = aaaMode
         )}
         {staleTax.length > 0 && (
           <p>
-            {staleTax.length === 1 ? "FHWA's rate" : "FHWA's rates"} for {inWords(staleTax)} {staleTax.length === 1 ? "is" : "are"} known to be out of date, so {staleTax.length === 1 ? "that page says so and it isn't" : "those pages say so and they aren't"} ranked.
+            {staleTax.length === 1 ? "FHWA's rate" : "FHWA's rates"} for {inWords(staleTax)} {staleTax.length === 1 ? "is" : "are"} known to be out of date, because {staleTax.length === 1 ? "the state has changed it" : "those states have changed them"} since, so {staleTax.length === 1 ? "that page says what changed and it isn't" : "those pages say what changed and they aren't"} ranked.
+            A change that ends on a known day, like a tax holiday, drops off by itself after that day.
           </p>
         )}
       </section>

@@ -1,5 +1,5 @@
 {
-  "schema": "dailyfuel/state-diesel-tax/1",
+  "schema": "dailyfuel/state-diesel-tax/2",
   "source": "FHWA Highway Statistics, table MF-121T",
   "source_url": "https://www.fhwa.dot.gov/policyinformation/statistics/2024/xls/mf121t.xlsx",
   "reporting_period": "2024",
@@ -112,17 +112,177 @@
     "WI": "2006-04-01",
     "WY": "2013-07-01"
   },
-  "out_of_date": [
-    "MN",
-    "UT"
-  ],
+  "out_of_date": {
+    "AL": {
+      "note": "Alabama raised its diesel tax by 1 cent in 2025.",
+      "sources": [
+        "https://www.revenue.alabama.gov/tax-types/terminal-excise-tax-gasoline-and-diesel-fuel-taxes/",
+        "https://revenue.alabama.gov/wp-content/uploads/2025/02/Rebuild-Alabama-Act-Notice-February-2025.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "CA": {
+      "note": "California resets its diesel tax every July, and raised it in July 2025 and July 2026.",
+      "sources": [
+        "https://cdtfa.ca.gov/formspubs/jun25tib.pdf",
+        "https://cdtfa.ca.gov/formspubs/jun26tib.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "CT": {
+      "note": "Connecticut resets its diesel tax every July. It went down in July 2025 and up in July 2026.",
+      "sources": [
+        "https://portal.ct.gov/drs/publications/announcements/2025/2025-announcements",
+        "https://ctmirror.org/2026/06/15/how-ct-sets-its-diesel-tax-each-july/"
+      ],
+      "checked": "2026-12-01"
+    },
+    "FL": {
+      "note": "Florida adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
+      "sources": [
+        "https://floridarevenue.com/taxes/tips/Documents/TIP_24B05-05.pdf",
+        "https://floridarevenue.com/taxes/tips/Documents/TIP_25B05-05.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "GA": {
+      "note": "Georgia adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
+      "sources": [
+        "https://dor.georgia.gov/document/document/state-excise-tax-rate-january-2026/download",
+        "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins",
+        "https://gov.georgia.gov/press-releases/2026-11-30/gov-kemp-announces-extension-state-gas-tax-suspension",
+        "https://dor.georgia.gov/2026-suspension-georgia-motor-fuel-taxes-faqs"
+      ],
+      "checked": "2026-12-01",
+      "holiday": {
+        "note": "Georgia's diesel tax is suspended through December 30, 2026.",
+        "until": "2026-12-30"
+      }
+    },
+    "IL": {
+      "note": "Illinois raised its diesel tax on July 1, 2025.",
+      "sources": [
+        "https://tax.illinois.gov/research/news/fy-2025-23.html",
+        "https://tax.illinois.gov/research/news/fy-2026-23-a-motor-fuel-rates.html"
+      ],
+      "checked": "2026-12-01"
+    },
+    "IN": {
+      "note": "Indiana raised its diesel tax on July 1, 2025 and again on July 1, 2026.",
+      "sources": [
+        "https://in.gov/dor/motor-carrier-services/fuel-tax",
+        "https://www.in.gov/dA/4ae4626e02/gb305.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "MD": {
+      "note": "Maryland resets its diesel tax every July. It went down a little in July 2025 and up in July 2026.",
+      "sources": [
+        "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-maryland-motor-fuel-tax-rate-changes-fy27.pdf",
+        "https://marylandmatters.org/2025/06/20/state-gas-tax-declinees-slightly-for-second-consecutive-year/"
+      ],
+      "checked": "2026-12-01"
+    },
+    "MI": {
+      "note": "Michigan raised its diesel tax in January 2025, and again in January 2026 when it took the sales tax off fuel.",
+      "sources": [
+        "https://www.michigan.gov/treasury/reference/taxpayer-notices/2025/11/25/notice-concerning-inflation-adjusted-fuel-tax-rate-and-applicable-to-ifta-motor-carriers",
+        "https://www.michigan.gov/treasury/reference/taxpayer-notices/2025/12/18/fuel-tax-changes-from-public-acts-17-20-of-2025"
+      ],
+      "checked": "2026-12-01"
+    },
+    "MN": {
+      "note": "Minnesota has adjusted its diesel tax every January since 2023, and the federal table still has its July 2012 rate.",
+      "sources": [
+        "https://www.revenue.state.mn.us/petroleum-tax-fuel-excise-tax-rates-and-fees"
+      ],
+      "checked": "2026-09-18"
+    },
+    "MS": {
+      "note": "Mississippi raised its diesel tax 3 cents on July 1, 2025 and 3 more on July 1, 2026.",
+      "sources": [
+        "https://www.dor.ms.gov/sites/default/files/Business/Tax%20Rates.pdf",
+        "https://www.dor.ms.gov/sites/default/files/Business/Motor%20Fuel%20Distributor%20notice%204-30-25.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "MO": {
+      "note": "Missouri raised its diesel tax to 29.5 cents on July 1, 2025.",
+      "sources": [
+        "https://dor.mo.gov/taxation/business/tax-types/motor-fuel/documents/RateIncreaseMotorFuelBulletin.pdf",
+        "https://revisor.mo.gov/main/OneSection.aspx?section=142.803"
+      ],
+      "checked": "2026-12-01"
+    },
+    "NE": {
+      "note": "Nebraska resets its diesel tax every January and July, and raised it in January 2025 and July 2025.",
+      "sources": [
+        "https://revenue.nebraska.gov/sites/default/files/doc/mfrate_12-2024.pdf",
+        "https://revenue.nebraska.gov/sites/default/files/doc/news-release/fuels/mfrate_6-2025.pdf"
+      ],
+      "checked": "2026-12-01"
+    },
+    "NJ": {
+      "note": "New Jersey raised its diesel tax in January 2025 and again in January 2026.",
+      "sources": [
+        "https://www.nj.gov/treasury/news/2024/12022024.shtml",
+        "https://www.nj.gov/treasury/news/2025/12012025.shtml"
+      ],
+      "checked": "2026-12-01"
+    },
+    "NC": {
+      "note": "North Carolina resets its diesel tax every January. It went down a little in 2025 and up in 2026.",
+      "sources": [
+        "https://ncdor.gov/news/press-releases/2024/11/27/motor-fuels-tax-rate-decreases-403-cents-per-gallon-effective-jan-1-2025",
+        "https://www.ncdor.gov/documents/important-notices/2026-motor-fuels-tax-rate-memopdf/open"
+      ],
+      "checked": "2026-12-01"
+    },
+    "OH": {
+      "note": "Ohio's diesel tax is suspended from October 4, 2026 through January 2, 2027.",
+      "sources": [
+        "https://content.govdelivery.com/accounts/OHTAX/bulletins/42d9a3d",
+        "https://www.ttnews.com/articles/diesel-tax-suspensions-2026"
+      ],
+      "checked": "2026-12-01",
+      "until": "2027-01-02"
+    },
+    "RI": {
+      "note": "Rhode Island raised its diesel tax on July 1, 2025.",
+      "sources": [
+        "https://www.iftach.org/bulletins/RI%20ADV_2025_11_Motor_Fuel_Increase.pdf",
+        "https://tax.thomsonreuters.com/news/rhode-island-enacts-budget-bill-increasing-several-tax-rates-expanding-net-income-definition-setting-various-sunset-dates-other-provisions/"
+      ],
+      "checked": "2026-12-01"
+    },
+    "UT": {
+      "note": "Utah resets its diesel tax every January, and the federal table still has its January 2021 rate.",
+      "sources": [
+        "https://tax.utah.gov/fuel/rates"
+      ],
+      "checked": "2026-09-18"
+    },
+    "VA": {
+      "note": "Virginia resets its diesel tax every July, and raised it in July 2025 and July 2026.",
+      "sources": [
+        "https://www.dmv.virginia.gov/businesses/tax-act/fuels/tax-rates"
+      ],
+      "checked": "2026-12-01"
+    },
+    "WA": {
+      "note": "Washington raised its diesel tax on July 1, 2025 and again on July 1, 2026.",
+      "sources": [
+        "https://app.leg.wa.gov/rcw/default.aspx?cite=82.38.030",
+        "https://www.opb.org/article/2025/06/30/washington-state-gas-tax-increase-july-1-2025/"
+      ],
+      "checked": "2026-12-01"
+    }
+  },
   "notes": {
     "AZ": "Arizona's rate here is the truck rate. It applies to trucks with more than two axles or over 26,000 pounds. Lighter vehicles pay 18 cents.",
     "DC": "The federal highway table has no diesel rate for the District of Columbia. That doesn't mean there's no tax on diesel there, only that this table doesn't show one.",
     "KY": "Motor carriers in Kentucky also pay a surtax on diesel of 4.7 percent of the average wholesale price.",
-    "MN": "Minnesota has adjusted its diesel tax every January since 2023, but the federal highway table still has Minnesota's rate from July 2012. That's out of date, so it isn't shown or ranked here. The Minnesota Department of Revenue posts the current rate.",
-    "OR": "Trucks over 26,000 pounds pay Oregon's weight mile tax instead of this per gallon tax. It's for everyone else.",
-    "UT": "Utah resets its diesel tax every January, but the federal highway table still has Utah's rate from January 2021. That's out of date, so it isn't shown or ranked here. The Utah State Tax Commission posts the current rate."
+    "OR": "Trucks over 26,000 pounds pay Oregon's weight mile tax instead of this per gallon tax. It's for everyone else."
   },
   "scope": "This counts state taxes charged by the gallon. Sales taxes, local fuel taxes and some other state taxes on fuel aren't in it, so what you pay can be more."
 }

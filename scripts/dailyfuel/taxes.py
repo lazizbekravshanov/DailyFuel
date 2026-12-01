@@ -21,8 +21,13 @@ uses. Three things in FHWA's own sheet will bite a naive reader:
      again.
 
 FHWA's figure can also be stale. Utah's 2024 row still holds its January 2021
-rate although Utah resets the rate every January. OUT_OF_DATE marks those, so
-the site shows them as out of date instead of ranking a wrong number.
+rate although Utah resets the rate every January, and many states have changed
+their rate since the 2024 table. OUT_OF_DATE marks those, each with a short
+note and the sources it was checked against, so the site shows them as out of
+date instead of ranking a wrong number. A change that ends on a known day (a
+tax holiday) carries an until date, and the site drops it after that day. A
+holiday on top of a lasting change (Georgia's suspension, on a rate FHWA has
+wrong for good) is a Holiday beside the entry's note, and only it goes.
 """
 
 from __future__ import annotations
@@ -41,7 +46,7 @@ from .states import StateTable
 
 URL_TEMPLATE = "https://www.fhwa.dot.gov/policyinformation/statistics/{year}/xls/mf121t.xlsx"
 SOURCE = "FHWA Highway Statistics, table MF-121T"
-SCHEMA_ID = "dailyfuel/state-diesel-tax/1"
+SCHEMA_ID = "dailyfuel/state-diesel-tax/2"
 
 RATES_SHEET = "MF121TP1"
 FOOTNOTES_SHEET = "MF121TP2"
@@ -113,31 +118,239 @@ NOTES: dict[str, tuple[str, str]] = {
     ),
 }
 
+@dataclass(frozen=True)
+class Holiday:
+    """A temporary change on top of an out of date entry, such as a tax holiday.
+
+    note is shown before the entry's own note while it holds, and until is its
+    last day. The site drops only this part the day after, so the entry stays
+    and the state stays out of the ranking on FHWA's old figure.
+    """
+
+    note: str
+    until: str
+
+
+@dataclass(frozen=True)
+class Stale:
+    """A rate FHWA still prints that the state has since changed.
+
+    since and cents are FHWA's row as it stands. If FHWA's row changes at all,
+    the run stops so someone can check the new figure and take the state off
+    OUT_OF_DATE. note says what changed and when, in DailyFuel's words, and is
+    the only part the site shows. sources and checked go into the data file so
+    anyone can see where each note came from. until is the last day a change
+    applies when it is known to end (a tax holiday) and FHWA's figure is right
+    again after it; the site drops the entry the day after, and the state is
+    shown and ranked again on FHWA's figure. holiday is a temporary change on
+    top of a lasting one, where FHWA's figure stays wrong after it ends; the
+    site drops only the holiday, and the entry and its note stay.
+    """
+
+    since: str
+    cents: Decimal
+    note: str
+    sources: tuple[str, ...]
+    checked: str
+    until: str | None = None
+    holiday: Holiday | None = None
+
+
 # Rates FHWA still prints but that are known to be out of date, keyed by the
 # effective date and rate FHWA shows. The site shows these as out of date and
-# leaves them out of the ranking. If FHWA's row changes at all, the run stops
-# so someone can check the new figure and take the state off this list.
-#   UT  tax.utah.gov/fuel/rates: special fuel 31.4 cents in 2021, 36.5 from
-#       January 2024, 38.5 in 2025, 37.9 in 2026. FHWA's 2024 row still has
-#       0.31 dollars effective 01/01/21.
-OUT_OF_DATE: dict[str, tuple[str, Decimal, str]] = {
-    "UT": (
-        "2021-01-01",
-        Decimal("31"),
-        "Utah resets its diesel tax every January, but the federal highway table still has Utah's rate from "
-        "January 2021. That's out of date, so it isn't shown or ranked here. The Utah State Tax "
-        "Commission posts the current rate.",
+# leaves them out of the ranking. Every rate stays FHWA's: a note says what
+# changed, never a replacement number from somewhere else.
+#
+# MN and UT were checked on 2026-09-18 against the state's own rate pages.
+# The rest were checked on 2026-12-01 from search results, since the state
+# sites can't be opened from where this was written; each is a state tax
+# agency's own notice or rate table, or the state's law, with trade press
+# only beside one. Found unchanged since the 2024 table, so not listed:
+# PA (74.1 in 2025 and 2026), WV (35.7), AR (28.5 through Sep 2027), IA
+# (32.5), AK (8), OR (the 2026 increase was repealed by Measure 120), KY (its
+# May 2026 cut ended June 30, 2026). New York changes its petroleum business
+# tax every January, but its diesel total couldn't be confirmed, so it isn't
+# marked.
+_MN = "https://www.revenue.state.mn.us/petroleum-tax-fuel-excise-tax-rates-and-fees"
+OUT_OF_DATE: dict[str, Stale] = {
+    # Rebuild Alabama Act: diesel 30 cents from Oct 2023, 31 cents from 2025.
+    "AL": Stale(
+        "2023-12-01", Decimal("30"),
+        "Alabama raised its diesel tax by 1 cent in 2025.",
+        ("https://www.revenue.alabama.gov/tax-types/terminal-excise-tax-gasoline-and-diesel-fuel-taxes/",
+         "https://revenue.alabama.gov/wp-content/uploads/2025/02/Rebuild-Alabama-Act-Notice-February-2025.pdf"),
+        "2026-12-01",
     ),
-    # Minnesota indexes its rate every January since 2023. Its Department of
-    # Revenue lists 32.6 cents on diesel from Jan 1, 2026 (29.1 excise plus a
-    # 3.5 cent surcharge), checked 2026-09-18 at
-    # revenue.state.mn.us/petroleum-tax-fuel-excise-tax-rates-and-fees.
-    "MN": (
-        "2012-07-01",
-        Decimal("28.5"),
-        "Minnesota has adjusted its diesel tax every January since 2023, but the federal highway table still "
-        "has Minnesota's rate from July 2012. That's out of date, so it isn't shown or ranked "
-        "here. The Minnesota Department of Revenue posts the current rate.",
+    # CDTFA: diesel excise 46.6 cents from July 1, 2025, 48.2 from July 1, 2026.
+    "CA": Stale(
+        "2024-07-01", Decimal("45.4"),
+        "California resets its diesel tax every July, and raised it in July 2025 and July 2026.",
+        ("https://cdtfa.ca.gov/formspubs/jun25tib.pdf", "https://cdtfa.ca.gov/formspubs/jun26tib.pdf"),
+        "2026-12-01",
+    ),
+    # DRS: 48.9 cents from July 1, 2025 (down 3.5), 49.9 from July 1, 2026.
+    "CT": Stale(
+        "2024-07-01", Decimal("52.4"),
+        "Connecticut resets its diesel tax every July. It went down in July 2025 and up in July 2026.",
+        ("https://portal.ct.gov/drs/publications/announcements/2025/2025-announcements",
+         "https://ctmirror.org/2026/06/15/how-ct-sets-its-diesel-tax-each-july/"),
+        "2026-12-01",
+    ),
+    # Florida DOR fuel tax TIPs: the state's indexed diesel rates rose on
+    # January 1, 2025 and January 1, 2026 (38.2 to 38.9 cents in all).
+    "FL": Stale(
+        "2024-01-01", Decimal("30.4"),
+        "Florida adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
+        ("https://floridarevenue.com/taxes/tips/Documents/TIP_24B05-05.pdf",
+         "https://floridarevenue.com/taxes/tips/Documents/TIP_25B05-05.pdf"),
+        "2026-12-01",
+    ),
+    # Georgia DOR: diesel 36.2 cents in 2024, 37.1 in 2025, 37.3 in 2026
+    # (38.5 announced for 2027). Its 2026 suspension of the 37.3 cents was
+    # extended on November 30, 2026 (Executive Order 11.30.26.01) through
+    # 11:59 p.m. on December 30, 2026. FHWA's 36.2 stays wrong after that, so
+    # the suspension is a holiday on the entry, never an until on the entry.
+    "GA": Stale(
+        "2024-01-01", Decimal("36.2"),
+        "Georgia adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
+        ("https://dor.georgia.gov/document/document/state-excise-tax-rate-january-2026/download",
+         "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins",
+         "https://gov.georgia.gov/press-releases/2026-11-30/gov-kemp-announces-extension-state-gas-tax-suspension",
+         "https://dor.georgia.gov/2026-suspension-georgia-motor-fuel-taxes-faqs"),
+        "2026-12-01",
+        holiday=Holiday("Georgia's diesel tax is suspended through December 30, 2026.", "2026-12-30"),
+    ),
+    # IDOR: diesel 54.5 to 55.8 cents on July 1, 2025. The July 2026 increase
+    # was paused through December 31, 2026 (Public Act 104-0468).
+    "IL": Stale(
+        "2024-07-01", Decimal("54.5"),
+        "Illinois raised its diesel tax on July 1, 2025.",
+        ("https://tax.illinois.gov/research/news/fy-2025-23.html",
+         "https://tax.illinois.gov/research/news/fy-2026-23-a-motor-fuel-rates.html"),
+        "2026-12-01",
+    ),
+    # Indiana DOR: special fuel 61 cents from July 1, 2025, 63 from July 1, 2026.
+    "IN": Stale(
+        "2024-07-01", Decimal("59"),
+        "Indiana raised its diesel tax on July 1, 2025 and again on July 1, 2026.",
+        ("https://in.gov/dor/motor-carrier-services/fuel-tax", "https://www.in.gov/dA/4ae4626e02/gb305.pdf"),
+        "2026-12-01",
+    ),
+    # Comptroller: special fuel 46.75 cents from July 1, 2025, 47.45 from July 1, 2026.
+    "MD": Stale(
+        "2024-07-01", Decimal("46.85"),
+        "Maryland resets its diesel tax every July. It went down a little in July 2025 and up in July 2026.",
+        ("https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/"
+         "tax-alert-maryland-motor-fuel-tax-rate-changes-fy27.pdf",
+         "https://marylandmatters.org/2025/06/20/state-gas-tax-declinees-slightly-for-second-consecutive-year/"),
+        "2026-12-01",
+    ),
+    # Treasury: 31 cents in 2025; 52.4 cents from January 1, 2026 under Public
+    # Acts 17 to 20 of 2025, which also ended the sales tax on fuel.
+    "MI": Stale(
+        "2024-01-01", Decimal("30"),
+        "Michigan raised its diesel tax in January 2025, and again in January 2026 when it took the sales tax off fuel.",
+        ("https://www.michigan.gov/treasury/reference/taxpayer-notices/2025/11/25/"
+         "notice-concerning-inflation-adjusted-fuel-tax-rate-and-applicable-to-ifta-motor-carriers",
+         "https://www.michigan.gov/treasury/reference/taxpayer-notices/2025/12/18/fuel-tax-changes-from-public-acts-17-20-of-2025"),
+        "2026-12-01",
+    ),
+    "MN": Stale(
+        "2012-07-01", Decimal("28.5"),
+        "Minnesota has adjusted its diesel tax every January since 2023, and the federal table still has its July 2012 rate.",
+        # 32.6 cents on diesel from Jan 1, 2026 (29.1 excise plus a 3.5 cent surcharge).
+        (_MN,),
+        "2026-09-18",
+    ),
+    # Missouri DOR: SB 262's last step, 29.5 cents from July 1, 2025, with no
+    # indexing after it, so the number in the note stays true.
+    "MO": Stale(
+        "2024-07-01", Decimal("27"),
+        "Missouri raised its diesel tax to 29.5 cents on July 1, 2025.",
+        ("https://dor.mo.gov/taxation/business/tax-types/motor-fuel/documents/RateIncreaseMotorFuelBulletin.pdf",
+         "https://revisor.mo.gov/main/OneSection.aspx?section=142.803"),
+        "2026-12-01",
+    ),
+    # Mississippi DOR, HB 1 (2025): undyed diesel up 3 cents each July 1 from
+    # 2025 to 2027.
+    "MS": Stale(
+        "2000-08-01", Decimal("18.4"),
+        "Mississippi raised its diesel tax 3 cents on July 1, 2025 and 3 more on July 1, 2026.",
+        ("https://www.dor.ms.gov/sites/default/files/Business/Tax%20Rates.pdf",
+         "https://www.dor.ms.gov/sites/default/files/Business/Motor%20Fuel%20Distributor%20notice%204-30-25.pdf"),
+        "2026-12-01",
+    ),
+    # Nebraska DOR: 29.6 cents to 30.4 on January 1, 2025, 31.8 from July 1,
+    # 2025, unchanged through 2026.
+    "NE": Stale(
+        "2024-07-01", Decimal("29.6"),
+        "Nebraska resets its diesel tax every January and July, and raised it in January 2025 and July 2025.",
+        ("https://revenue.nebraska.gov/sites/default/files/doc/mfrate_12-2024.pdf",
+         "https://revenue.nebraska.gov/sites/default/files/doc/news-release/fuels/mfrate_6-2025.pdf"),
+        "2026-12-01",
+    ),
+    # NJ Treasury: diesel up 2.6 cents on January 1, 2025 (51.9 in all) and
+    # 4.2 cents on January 1, 2026 (56.1).
+    "NJ": Stale(
+        "2023-10-01", Decimal("49.3"),
+        "New Jersey raised its diesel tax in January 2025 and again in January 2026.",
+        ("https://www.nj.gov/treasury/news/2024/12022024.shtml", "https://www.nj.gov/treasury/news/2025/12012025.shtml"),
+        "2026-12-01",
+    ),
+    # NCDOR: 40.4 cents in 2024, 40.3 in 2025, 41.0 in 2026. Its tax was
+    # suspended October 10 to November 30, 2026 (S.L. 2026-62), now over.
+    "NC": Stale(
+        "2024-01-01", Decimal("40.4"),
+        "North Carolina resets its diesel tax every January. It went down a little in 2025 and up in 2026.",
+        ("https://ncdor.gov/news/press-releases/2024/11/27/motor-fuels-tax-rate-decreases-403-cents-per-gallon-effective-jan-1-2025",
+         "https://www.ncdor.gov/documents/important-notices/2026-motor-fuels-tax-rate-memopdf/open"),
+        "2026-12-01",
+    ),
+    # Ohio Department of Taxation: HB 519 cut the 47 cent diesel tax to almost
+    # nothing from 12:01 a.m. October 4, 2026 through 11:59 p.m. January 2,
+    # 2027. After that FHWA's 47 cents is right again, so the entry ends.
+    "OH": Stale(
+        "2019-07-01", Decimal("47"),
+        "Ohio's diesel tax is suspended from October 4, 2026 through January 2, 2027.",
+        ("https://content.govdelivery.com/accounts/OHTAX/bulletins/42d9a3d",
+         "https://www.ttnews.com/articles/diesel-tax-suspensions-2026"),
+        "2026-12-01",
+        until="2027-01-02",
+    ),
+    # Division of Taxation advisory 2025-11 and the FY2026 budget: 40 cents
+    # from July 1, 2025, up from 37. Next indexing July 1, 2027.
+    "RI": Stale(
+        "2023-07-01", Decimal("37"),
+        "Rhode Island raised its diesel tax on July 1, 2025.",
+        ("https://www.iftach.org/bulletins/RI%20ADV_2025_11_Motor_Fuel_Increase.pdf",
+         "https://tax.thomsonreuters.com/news/rhode-island-enacts-budget-bill-increasing-several-tax-rates-"
+         "expanding-net-income-definition-setting-various-sunset-dates-other-provisions/"),
+        "2026-12-01",
+    ),
+    # tax.utah.gov/fuel/rates: special fuel 31.4 cents in 2021, 36.5 from
+    # January 2024, 38.5 in 2025, 37.9 in 2026. FHWA's 2024 row still has 0.31
+    # dollars effective 01/01/21.
+    "UT": Stale(
+        "2021-01-01", Decimal("31"),
+        "Utah resets its diesel tax every January, and the federal table still has its January 2021 rate.",
+        ("https://tax.utah.gov/fuel/rates",),
+        "2026-09-18",
+    ),
+    # Virginia DMV: diesel 32.7 cents from July 1, 2025, 33.6 from July 1, 2026.
+    "VA": Stale(
+        "2024-07-01", Decimal("31.8"),
+        "Virginia resets its diesel tax every July, and raised it in July 2025 and July 2026.",
+        ("https://www.dmv.virginia.gov/businesses/tax-act/fuels/tax-rates",),
+        "2026-12-01",
+    ),
+    # RCW 82.38.030 and the Department of Licensing: special fuel up on July 1,
+    # 2025 (58.4 cents) and 2 percent more on July 1, 2026 (59.5).
+    "WA": Stale(
+        "2016-07-01", Decimal("49.4"),
+        "Washington raised its diesel tax on July 1, 2025 and again on July 1, 2026.",
+        ("https://app.leg.wa.gov/rcw/default.aspx?cite=82.38.030",
+         "https://www.opb.org/article/2025/06/30/washington-state-gas-tax-increase-july-1-2025/"),
+        "2026-12-01",
     ),
 }
 
@@ -180,8 +393,9 @@ class TaxTable:
     scope: str
     # The day each state's rate took effect, as FHWA has it. None with no rate.
     effective: dict[str, str | None] = field(default_factory=dict)
-    # Codes whose FHWA figure is known to be out of date (see OUT_OF_DATE).
-    out_of_date: list[str] = field(default_factory=list)
+    # States whose FHWA figure is known to be out of date (see OUT_OF_DATE),
+    # in states.json order, each as the data file writes it.
+    out_of_date: dict[str, dict] = field(default_factory=dict)
     # Codes whose cell was stored in dollars and multiplied by 100.
     dollars: list[str] = field(default_factory=list)
 
@@ -337,6 +551,16 @@ def sheet_text(book, name: str) -> str:
     return _squash(" ".join(parts))
 
 
+def stale_doc(stale: Stale) -> dict:
+    """One out of date entry the way the data file holds it. until and holiday only when there is one."""
+    doc: dict = {"note": stale.note, "sources": list(stale.sources), "checked": stale.checked}
+    if stale.until is not None:
+        doc["until"] = stale.until
+    if stale.holiday is not None:
+        doc["holiday"] = {"note": stale.holiday.note, "until": stale.holiday.until}
+    return doc
+
+
 def parse_book(book, states: StateTable, year: str | None = None) -> TaxTable:
     """Read an opened .xlsx workbook. Raises TaxParseError on anything unexpected."""
     rows = _rows(_sheet(book, RATES_SHEET))
@@ -432,14 +656,12 @@ def parse_book(book, states: StateTable, year: str | None = None) -> TaxTable:
             f"NOTES_CHECKED_FOR to {reporting_period}."
         )
 
-    out_of_date: list[str] = []
-    for code, (since, cents, _) in OUT_OF_DATE.items():
-        if found.get(code) != cents or effective.get(code) != since:
+    for code, stale in OUT_OF_DATE.items():
+        if found.get(code) != stale.cents or effective.get(code) != stale.since:
             raise TaxParseError(
                 f"FHWA now has {found.get(code)} cents effective {effective.get(code)} for {code}, not the "
-                f"out of date {cents} effective {since}. Check it against the state and update OUT_OF_DATE."
+                f"out of date {stale.cents} effective {stale.since}. Check it against the state and update OUT_OF_DATE."
             )
-        out_of_date.append(code)
 
     notes: dict[str, str] = {}
     for s in states.states:
@@ -448,8 +670,6 @@ def parse_book(book, states: StateTable, year: str | None = None) -> TaxTable:
         parts: list[str] = []
         if s.code in no_rate:
             parts.append(NO_RATE_NOTE.format(name=name))
-        if s.code in OUT_OF_DATE:
-            parts.append(OUT_OF_DATE[s.code][2])
         if s.code in NOTES:
             note, anchor = NOTES[s.code]
             if _squash(anchor) not in _squash(got):
@@ -476,7 +696,7 @@ def parse_book(book, states: StateTable, year: str | None = None) -> TaxTable:
         notes=notes,
         scope=scope,
         effective={s.code: effective[s.code] for s in states.states},
-        out_of_date=[s.code for s in states.states if s.code in out_of_date],
+        out_of_date={s.code: stale_doc(OUT_OF_DATE[s.code]) for s in states.states if s.code in OUT_OF_DATE},
         dollars=dollars,
     )
 
@@ -514,7 +734,7 @@ def build_doc(table: TaxTable, url: str, now: datetime) -> dict:
         "federal_cpg": store.num(table.federal),
         "states": {code: (None if v is None else store.num(v)) for code, v in table.states.items()},
         "effective": dict(table.effective),
-        "out_of_date": list(table.out_of_date),
+        "out_of_date": {code: dict(entry) for code, entry in table.out_of_date.items()},
         "notes": dict(table.notes),
         "scope": table.scope,
     }

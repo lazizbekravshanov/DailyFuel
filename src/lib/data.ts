@@ -86,8 +86,27 @@ export interface DailyFile {
   diesel: Record<string, number>;
 }
 
+/**
+ * Why one state's FHWA rate is out of date: what changed and when (shown on
+ * the site), where that was checked and when (kept in the file, never shown),
+ * and for a change known to end, such as a tax holiday, its last day.
+ */
+export interface StaleTax {
+  note: string;
+  sources: string[];
+  checked: string;
+  /** The last day the change applies. The build drops the entry after it. */
+  until?: string;
+  /**
+   * A temporary change on top of a lasting one, such as a tax holiday on a
+   * rate FHWA has wrong for good. Its note shows before the entry's note
+   * through its last day; after that the build drops only the holiday.
+   */
+  holiday?: { note: string; until: string };
+}
+
 export interface TaxFile {
-  schema: "dailyfuel/state-diesel-tax/1";
+  schema: "dailyfuel/state-diesel-tax/2";
   source: string;
   source_url: string;
   /** "2024", the FHWA reporting period. */
@@ -101,8 +120,9 @@ export interface TaxFile {
   states: Record<string, number | null>;
   /** The day each state's rate took effect, as FHWA has it. Null with no rate. */
   effective: Record<string, string | null>;
-  /** States whose FHWA rate is known to be out of date. Shown as such, never ranked. */
-  out_of_date: string[];
+  /** States whose FHWA rate is known to be out of date, and why. Shown as such, never ranked. */
+  out_of_date: Record<string, StaleTax>;
+  /** Notes that hold whatever the date: what a figure covers, or why there is none. */
   notes: Record<string, string>;
   /** What the table counts and leaves out, one line for every state page. */
   scope: string;
@@ -238,9 +258,18 @@ export function checkConsistency(data: Omit<RawData, "dir">): void {
       fail(rated !== (tax.effective[code] !== null),
         `taxes/state_diesel_tax.json has ${code} with a rate and an effective date that don't go together`);
     }
-    for (const code of tax.out_of_date) {
+    for (const [code, stale] of Object.entries(tax.out_of_date)) {
       fail(tax.states[code] === null, `taxes/state_diesel_tax.json marks ${code} out of date but has no rate for it`);
-      fail(!tax.notes[code], `taxes/state_diesel_tax.json marks ${code} out of date without a note saying why`);
+      fail(!stale.note.trim(), `taxes/state_diesel_tax.json marks ${code} out of date without a note saying why`);
+      fail(stale.until !== undefined && stale.until < stale.checked,
+        `taxes/state_diesel_tax.json has ${code} out of date until ${stale.until}, before it was checked`);
+      if (stale.holiday) {
+        fail(!stale.holiday.note.trim(), `taxes/state_diesel_tax.json has a holiday for ${code} without a note saying what it is`);
+        fail(stale.holiday.until < stale.checked,
+          `taxes/state_diesel_tax.json has a holiday for ${code} until ${stale.holiday.until}, before it was checked`);
+        fail(stale.until !== undefined && stale.holiday.until > stale.until,
+          `taxes/state_diesel_tax.json has a holiday for ${code} that outlasts its entry`);
+      }
     }
   }
 

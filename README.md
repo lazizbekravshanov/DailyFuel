@@ -1,6 +1,6 @@
 # DailyFuel
 
-Free for truck drivers: the weekly DOE diesel price for your region, trip fuel cost by state, a truck stop map and a fuel surcharge calculator. No ads, no sign up.
+Free for truck drivers: the weekly DOE diesel price for your region, a fuel surcharge calculator, trip fuel cost by state and a truck stop map. No ads, no sign up.
 
 Open it at **[dailydiesel.vercel.app](https://dailydiesel.vercel.app)**
 
@@ -91,7 +91,7 @@ python scripts/update_taxes.py --file mf121t.xlsx --year 2025   # or read a copy
 
 It needs `openpyxl`, which is in the dev packages only. It writes `data/taxes/state_diesel_tax.json`, validated against its schema, and a rerun on the same table changes nothing. If FHWA changes the shape of the sheet, it stops and writes nothing.
 
-FHWA's footnotes are old (every one is dated 2002) and some describe taxes states have since changed, so the site never repeats a footnote just because FHWA prints it. The few state notes in `scripts/dailyfuel/taxes.py` were each checked against the state's own law or tax agency, with the source written beside them. The same goes for `OUT_OF_DATE`, the rates FHWA still prints that are known to be stale (Utah's 2021 rate in the 2024 table). A new reporting period stops the run until someone checks those again and bumps `NOTES_CHECKED_FOR`. A rate that moves more than 10 cents against the file on disk stops it too; check it, then pass `--allow-big-moves`.
+FHWA's footnotes are old (every one is dated 2002) and some describe taxes states have since changed, so the site never repeats a footnote just because FHWA prints it. The few state notes in `scripts/dailyfuel/taxes.py` were each checked against the state's own law or tax agency, with the source written beside them. The same goes for `OUT_OF_DATE`, the rates FHWA still prints that a state has changed since (Utah's 2021 rate in the 2024 table, Missouri's July 2025 increase, and more). Each one has a short note saying what changed and when, which the site shows where that state's tax shows, and the sources it was checked against and the day, which go into the data file and never onto a page. The FHWA number stays as it is: the note says what changed, it never replaces the figure. A change known to end, like Ohio's tax holiday, has an `until` day, and the site drops it at the first build after that day. A holiday on top of a change that lasts, like Georgia's suspension on a rate FHWA has wrong for good, is a `holiday` beside the note with its own `until`; its note shows first, and after that day only the holiday goes, so the state stays out of date and unranked. Because the tool writes the whole file from `taxes.py`, a rerun keeps every one of these; edit them there, not in the JSON. A new reporting period stops the run until someone checks those again and bumps `NOTES_CHECKED_FOR`. A rate that moves more than 10 cents against the file on disk stops it too; check it, then pass `--allow-big-moves`.
 
 Tax is shown on its own. It never goes into a price or a change.
 
@@ -155,7 +155,7 @@ src/
   data/states.json         every state with its FIPS code, PADD and EIA region (the tile field stays for the data schema only)
   lib/                     data loading, formatting, stats and share cards, with vitest tests
   components/              header controls, footer, tables, charts
-  layouts/  pages/  styles/  the page shell, the pages, the paper terminal tokens and base styles
+  layouts/  pages/  styles/  the page shell, the pages, the paper terminal tokens and base styles; /tuesday/ asks who would use a Tuesday fuel sheet, which isn't built, and stays out of search and the sitemap
   scripts/                 small inline browser scripts: chart readouts, table sort, stale banner, your state, share button, dark mode, fuel surcharge
 public/                    favicon.svg and .ico, home screen icons, site.webmanifest, robots.txt
 ```

@@ -267,6 +267,20 @@ describe("the /map page", () => {
     const sheet = m.stripHtml(res, "Chicago, IL", "Denver, CO", cfg, 2, m.readMpg("6.5"), m.readMph("55"));
     expect(sheet).toMatch(/^<div class="rx"><div class="r1"><p class="rsum"[^>]*><b>Chicago, IL<\/b> to <b>Denver, CO<\/b>, (9[5-9]\d|1,0\d\d) miles on freight highways/);
     expect(sheet).toContain("data-share=");
+    // right under the fuel line, the Tuesday fuel sheet's way in: a plain link to a page, hidden on paper
+    expect(sheet).toMatch(/<p class="rfuel">[^]*?<\/p><p class="rtue"><a href="\/tuesday\/">Want this every Tuesday for your lanes and customers\?<\/a><\/p>/);
+    expect(html()).toMatch(/@media print\{[^@]*\.rtue[,{]/);
+    // planning miles, no filing claim
+    expect(sheet).toContain("Miles by state along the main freight highways, for planning. Your real miles come from your ELD or trip records.");
+    expect(sheet).not.toMatch(/IFTA/);
+    // each state's tax row: what a state with an old federal rate changed, the federal rate for the rest
+    for (const code of ["IL", "IA", "NE", "CO"]) {
+      const s = site.byCode.get(code)!;
+      const tax = cfg.px.find((r: string[]) => r[0] === code)[6];
+      expect(sheet, code).toContain(`${s.name}: `);
+      expect(sheet, code).toContain(`, state tax ${tax.replace(/&/g, "&amp;").replace(/</g, "&lt;")}`);
+      if (s.tax?.stale) expect(tax, code).toBe(`out of date. ${s.tax.stale}`);
+    }
   });
 
   it("writes only the base layers whose source files are there, and tells the script which", () => {
@@ -400,11 +414,12 @@ describe("the /map page", () => {
     const section = d.querySelector("section.mp-rt#trip")!;
     expect(text(section.querySelector("h2"))).toBe("Prices along a trip");
     const cfg = JSON.parse(d.getElementById("mapcfg")!.textContent!);
-    expect(text(section.querySelector(".meta"))).toMatch(new RegExp(`^${cfg.wk}( · \\d{4} state tax)?$`));
+    expect(text(section.querySelector(".meta"))).toMatch(new RegExp(`^${cfg.wk}( · federal \\d{4} tax table)?$`));
     expect(cfg.wk).toMatch(/^Week of [A-Z][a-z]{2} \d{1,2}, \d{4} prices$/);
     const note = section.querySelector(".note")!;
     expect(text(note)).toBe(
-      "The line follows the main freight highways, not turn by turn directions, so check your own route for height and weight limits. Each price is the region's weekly average, and pumps in one state can differ by more than a dollar, so check the chain's website for today's price.",
+      "The line follows the main freight highways, not turn by turn directions, so check your own route for height and weight limits. Each price is the region's weekly average, and pumps in one state can differ by more than a dollar, so check the chain's website for today's price." +
+        (getSite().tax ? ` State tax is from the federal ${getSite().tax!.reporting_period} table, and a state may have changed its rate since.` : ""),
     );
     // the status and the result sit under the button, where the keyboard can't cover them, and the warning follows at once, never folded
     const all = Array.from(section.children);
@@ -446,7 +461,7 @@ describe("the /map page", () => {
     const oh = cfg.px.find((r: string[]) => r[0] === "OH");
     const s = site.byCode.get("OH")!;
     expect(oh[2]).toMatch(/^\$\d\.\d{3}$/);
-    expect(oh[5]).toBe("Midwest average, same in 15 states");
+    expect(oh[5]).toBe("Midwest weekly average, shared by 15 states");
     // the move in words, so the trip's prices never rest on a sign, and its colour only when it moved
     for (const r of cfg.px as (string | null)[][]) {
       if (r[3] === null) continue;
@@ -463,6 +478,15 @@ describe("the /map page", () => {
     expect(ak[4]).toBe("muted");
     expect(cfg.px.find((r: string[]) => r[0] === "HI")[2]).toBeNull();
     expect(Object.keys(cfg.c)).toEqual(CHAINS.map((c) => c.key));
+    // the trip sheet's state tax: the federal table's rate, or for a state that has changed it, what it changed
+    for (const r of cfg.px as string[][]) {
+      const t = site.byCode.get(r[0])!.tax;
+      if (!t) continue;
+      if (t.stale) expect(r[6], r[0]).toBe(`out of date. ${t.stale}`);
+      else if (t.state === null) expect(r[6], r[0]).toBe("n/a");
+      else expect(r[6], r[0]).toMatch(/^\d+\.\d+¢(, .+)?$/);
+    }
+    expect(cfg.px.filter((r: string[]) => r[6].startsWith("out of date. ")).length).toBe(Object.keys(site.tax?.out_of_date ?? {}).length);
   });
 
   it("uses no dash as punctuation and no typed arrow, and carries its own title and description", () => {

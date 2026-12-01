@@ -1,0 +1,74 @@
+---
+// /tuesday: the Tuesday fuel sheet, which isn't built. The page says so
+// plainly, says what the sheet would be, and asks the people who would use it
+// to say so and how they price fuel into loads today. There is no backend:
+// a visit to this page is the interest signal (Vercel's page views, once the
+// owner turns analytics on), which is why /surcharge/ and the map's trip
+// result link here as a plain page rather than run a script. The reply goes
+// to CONTACT_EMAIL once the owner sets one; until then to a new GitHub issue
+// with the title and three questions filled in, and a line beside the link
+// (and atop the issue) saying the issue is public. Kept out of search results
+// (noindex) and out of the sitemap (astro.config.mjs), since it is a question
+// to the people already using the site, not a page to find.
+import Base from "../layouts/Base.astro";
+import "../styles/prose.css";
+import { CONTACT_EMAIL, REPO_URL } from "../lib/site.ts";
+import { TUESDAY_PUBLIC, TUESDAY_QUESTIONS, tuesdayReply } from "../lib/tuesday.ts";
+
+const reply = tuesdayReply(CONTACT_EMAIL, REPO_URL);
+
+const title = "Tuesday fuel sheet | DailyFuel";
+const description =
+  "A one page fuel sheet for your lanes and customers every Tuesday, after the DOE diesel price comes out. It isn't built yet. Tell us if you would use it.";
+---
+<Base title={title} description={description} noindex skipLabel="Skip to main content">
+  <article class="prose">
+    <p class="back"><a href="/surcharge/">Fuel surcharge</a></p>
+    <h1 class="nmbig">Tuesday fuel sheet</h1>
+    <p>This isn't built yet. Before building it, we want to know who would use it.</p>
+
+    <section aria-labelledby="what">
+      <div class="sh"><h2 id="what">What it would be</h2></div>
+      <p>Every Tuesday, after the DOE diesel price comes out, one page for your lanes and customers:</p>
+      <ul class="tu">
+        <li>This week's DOE price for the region your contracts name.</li>
+        <li>Your fuel surcharge for each customer, by the mile or as a percent.</li>
+        <li>Fuel cost per load at your truck's miles per gallon.</li>
+        <li>Your own net fuel price, what you really pay after your discounts.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="ask">
+      <div class="sh"><h2 id="ask">Would you use it?</h2></div>
+      <p>If you would, tell us, and answer three short questions:</p>
+      <ul class="tu">
+        {TUESDAY_QUESTIONS.map((q) => <li>{q}</li>)}
+      </ul>
+      {CONTACT_EMAIL ? (
+        <p>Email <a href={reply}>{CONTACT_EMAIL}</a>. The questions are filled in for you.</p>
+      ) : (
+        <>
+          {/* the repo is open source, so a reply there is public: say so before anyone types a rate */}
+          <p><a href={reply}>Tell us on GitHub</a> (a free account is needed). {TUESDAY_PUBLIC} The questions are filled in for you.</p>
+          <p>Not on GitHub? We're choosing an email address for replies, so you can answer without an account soon.</p>
+        </>
+      )}
+    </section>
+
+    <section aria-labelledby="now">
+      <div class="sh"><h2 id="now">Until then</h2></div>
+      <p>
+        The <a href="/surcharge/">fuel surcharge</a> page works out this week's surcharge from the DOE price, and
+        a <a href="/map/#trip">trip on the map</a> shows the fuel a load takes at your miles per gallon.
+      </p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  /* the sheet's lines and the questions, each its own line with a hairline under it */
+  .tu li {
+    padding: 0 0 6px;
+    border-bottom: 1px solid var(--hair);
+  }
+</style>

@@ -61,10 +61,10 @@ function pt(i: number, f: string, lat: number, lon: number, n = "Stop", st = "IL
 const CFG: Cfg = {
   c: Object.fromEntries(CHAINS.map((c) => [c.key, [c.name, c.letter, c.locator]])),
   px: [
-    ["IL", "Illinois", "$6.250", "up 30.4¢", "up", "Midwest average, same in 15 states", "54.5¢"],
-    ["IA", "Iowa", "$6.250", "up 30.4¢", "up", "Midwest average, same in 15 states", "32.5¢"],
-    ["NE", "Nebraska", "$6.250", "up 30.4¢", "up", "Midwest average, same in 15 states", "29.6¢"],
-    ["WY", "Wyoming", "$6.066", "down 2.0¢", "down", "Rocky Mountain average, same in 5 states", "24.0¢"],
+    ["IL", "Illinois", "$6.250", "up 30.4¢", "up", "Midwest weekly average, shared by 15 states", "54.5¢"],
+    ["IA", "Iowa", "$6.250", "up 30.4¢", "up", "Midwest weekly average, shared by 15 states", "32.5¢"],
+    ["NE", "Nebraska", "$6.250", "up 30.4¢", "up", "Midwest weekly average, shared by 15 states", "29.6¢"],
+    ["WY", "Wyoming", "$6.066", "down 2.0¢", "down", "Rocky Mountain weekly average, shared by 5 states", "24.0¢"],
     ["AK", "Alaska", null, null, "muted", "EIA doesn't survey this state", "8.95¢"],
   ],
   wk: "Week of Sep 14, 2026 prices",
@@ -382,7 +382,7 @@ describe("the trip sheet: hours marks, share and print", () => {
   const doc = (h: string) => parseHTML(`<div>${h}</div>`).document;
   const t = (e: Element | null) => (e?.textContent ?? "").replace(/\s+/g, " ").trim();
 
-  it("comes in three blocks in reading order, for two columns on a wide screen, and names the miles by state for IFTA planning", () => {
+  it("comes in three blocks in reading order, for two columns on a wide screen, and says the miles by state are for planning", () => {
     const h = stripHtml(res, "A", "B", CFG, 2, 6.5, 50);
     // the summary and prices; the miles, fuel and hours; then the places (map.astro sets them side by side on a wide screen)
     expect(h.match(/<div class="r\w">/g)).toEqual(['<div class="rx">', '<div class="r1">', '<div class="r2">', '<div class="r3">']);
@@ -394,10 +394,12 @@ describe("the trip sheet: hours marks, share and print", () => {
     expect(blocks[0]).toContain('<ul class="rp">');
     expect(blocks[0]).toContain("data-share=");
     expect(blocks[1]).toContain("A rough guide from your average speed");
-    // IFTA named right under the miles by state, as a plan, with the driver's own records the ones to file
+    // right under the miles by state: they are for planning, and the driver's own records hold the real miles;
+    // no filing claim, and no tax program named, anywhere a driver reads it
     expect(blocks[1]).toMatch(
-      /^<h3 class="rh">Miles and fuel by state<\/h3><p class="fine">For planning your IFTA miles\. File with your real miles from your ELD or trip records\.<\/p><p class="fine">At 6\.5 miles per gallon/,
+      /^<h3 class="rh">Miles and fuel by state<\/h3><p class="fine">Miles by state along the main freight highways, for planning\. Your real miles come from your ELD or trip records\.<\/p><p class="fine">At 6\.5 miles per gallon/,
     );
+    for (const b of [0, 1, 2] as const) expect(stripHtml(res, "A", "B", CFG, b)).not.toMatch(/IFTA|\bfile\b|filing/i);
     // the copy kept on the phone, and the sheet with no map, come in the same blocks
     for (const b of [0, 1] as const) expect(stripHtml(res, "A", "B", CFG, b)).toMatch(/^<div class="rx"><div class="r1"><p class="rsum"/);
   });

@@ -1,7 +1,7 @@
 // Turns the raw data files into what the pages render.
 
 import type { Cadence } from "./bins.ts";
-import { addDays } from "./dates.ts";
+import { addDays, todayInNewYork } from "./dates.ts";
 import { toUnits } from "./format.ts";
 import {
   loadRawData,
@@ -17,7 +17,7 @@ import {
   type TaxFile,
   type WeeklyFile,
 } from "./data.ts";
-import { taxViews, type TaxView } from "./tax.ts";
+import { currentTax, taxViews, type TaxView } from "./tax.ts";
 import type { Point } from "./stats.ts";
 
 export const SITE_NAME = "DailyFuel";
@@ -93,7 +93,10 @@ export interface SiteData {
   };
   /** EIA U.S. weekly move, when EIA data exists. */
   eiaUs: Move | null;
-  /** State diesel tax rates, or null when the FHWA file hasn't been fetched. */
+  /**
+   * State diesel tax rates, or null when the FHWA file hasn't been fetched.
+   * Out of date entries whose until day has passed are already dropped.
+   */
   tax: TaxFile | null;
 }
 
@@ -129,7 +132,9 @@ let cached: SiteData | null = null;
 export function getSite(): SiteData {
   if (cached) return cached;
   const raw = loadRawData();
-  const { latest, weekly, daily, tax } = raw;
+  const { latest, weekly, daily } = raw;
+  // a tax holiday's note ends by itself: the weekly rebuild after its last day drops it
+  const tax = raw.tax ? currentTax(raw.tax, todayInNewYork()) : null;
   const taxes = tax ? taxViews(tax) : null;
   const mode = latest.mode;
   const cadence: Cadence = mode === "aaa+eia" ? "daily" : "weekly";

@@ -5,6 +5,7 @@
 import { band, distMi, sample, shapeAt, type Shape } from "../components/map/geo.ts";
 import { BAND_MI, ROAD_MI, STEP_MI, type Cfg, type Corridor, type PriceRow, type Pt, type Run } from "./map.ts";
 import { esc, fmt, lk } from "./text.ts";
+import { TUESDAY_ASK, TUESDAY_PATH } from "../lib/tuesday.ts";
 
 type LL = [number, number];
 
@@ -294,7 +295,10 @@ export function stripHtml(res: Corridor, aLabel: string, bLabel: string, cfg: Cf
     say = `${aLabel} to ${bLabel}: ${fmt(Math.round(res.miles))} miles ${res.road ? "on freight highways" : "in a straight line"}${cost ? `, about ${gal(gals)} gallons of diesel, about ${usd(cost)} at ${mpg} miles per gallon and each state's weekly average for the ${wk}${unpriced ? `, not counting ${fmt(unpriced)} miles with no weekly price` : ""}` : ""}.`;
   let h = `<div class="rx"><div class="r1"><p class="rsum" tabindex="-1"><b>${esc(aLabel)}</b> to <b>${esc(bLabel)}</b>, ${fmt(Math.round(res.miles))} miles ${res.road ? "on freight highways" : "in a straight line"}</p>`,
     rest = "";
-  if (cost) h += `<p class="rfuel">About ${gal(gals)} gallons of diesel, about <b>${usd(cost)}</b> at ${mpg} miles per gallon${unpriced ? `, not counting ${fmt(unpriced)} miles with no weekly price` : ""}</p>`;
+  if (cost)
+    h += `<p class="rfuel">About ${gal(gals)} gallons of diesel, about <b>${usd(cost)}</b> at ${mpg} miles per gallon${unpriced ? `, not counting ${fmt(unpriced)} miles with no weekly price` : ""}</p>` +
+      // a plain link to a page, so its visits count the interest; not on paper
+      `<p class="rtue"><a href="${TUESDAY_PATH}">${TUESDAY_ASK}</a></p>`;
   // The freight network has no road on some lanes, and a town can sit far
   // from it; the miles and the states are then rough, and the result says so.
   if (res.road && res.direct && res.miles > LONG_X * res.direct + LONG_MI)
@@ -326,8 +330,8 @@ export function stripHtml(res: Corridor, aLabel: string, bLabel: string, cfg: Cf
     low = priced.filter((r) => num(r) == lo);
   if (low.length < priced.length)
     h += `<p>Lowest weekly average on this line: <b>${esc(low.map((r) => r[1]).join(", ").replace(/, ([^,]*)$/, " and $1"))}, ${low[0][2]}</b></p>`;
-  // the miles by state are what IFTA asks for, so the table says so, and that it is for planning
-  h += `</div><div class="r2"><h3 class="rh">Miles and fuel by state</h3><p class="fine">For planning your IFTA miles. File with your real miles from your ELD or trip records.</p><p class="fine">At ${mpg} miles per gallon and each state's weekly average, not any one stop's price.</p>`;
+  // planning miles only: the sheet makes no claim about any filing (IFTA or other), and says real miles come from the driver's records
+  h += `</div><div class="r2"><h3 class="rh">Miles and fuel by state</h3><p class="fine">Miles by state along the main freight highways, for planning. Your real miles come from your ELD or trip records.</p><p class="fine">At ${mpg} miles per gallon and each state's weekly average, not any one stop's price.</p>`;
   h += `<table class="rf"><thead><tr><th>State<th class="num">Miles<th class="num">Gallons<th class="num">Fuel<th class="pr">Fuel bought, gallons<tbody>${fuel}`;
   h += `<tr class="tot"><th>Total<td class="num">${fmt(Math.round(res.miles))}<td class="num">${gal(gals)}<td class="num">${cost ? usd(cost) : "No price"}${blank}</table>`;
   // The odometer at the start, at every state line in road order (a state

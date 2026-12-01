@@ -45,7 +45,9 @@ export function rowsHtml(points: MapPoint[]): string {
  * The route strip's 51 rows, from the site's own loaders: the EIA weekly
  * price and move for the state's region (never AAA, whatever the mode, since
  * the strip says it is EIA's regional average), the region plate, and the
- * FHWA state tax, "n/a" where the table has none or it is out of date.
+ * state tax from FHWA's table: "n/a" where the table has none, and where its
+ * rate is out of date, "out of date." and what the state changed, the same
+ * note its page shows.
  */
 /** Short caveats for the states whose per gallon figure isn't what every truck pays; the state pages carry the full notes. */
 const TAX_CAVEAT: Record<string, string> = {
@@ -57,8 +59,12 @@ const TAX_CAVEAT: Record<string, string> = {
 export function priceRows(site: SiteData): PriceRow[] {
   return site.states.map((s) => {
     const m = s.eia;
-    let tax = s.tax && s.tax.state !== null && !s.tax.outOfDate ? formatCpg(s.tax.state) : "n/a";
-    if (tax !== "n/a" && TAX_CAVEAT[s.code]) tax += `, ${TAX_CAVEAT[s.code]}`;
+    const t = s.tax;
+    const tax = t?.stale
+      ? `out of date. ${t.stale}`
+      : t && t.state !== null
+        ? formatCpg(t.state) + (TAX_CAVEAT[s.code] ? `, ${TAX_CAVEAT[s.code]}` : "")
+        : "n/a";
     return [
       s.code,
       s.name,

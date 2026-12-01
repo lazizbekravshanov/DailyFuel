@@ -159,7 +159,7 @@ describe("what a card says", () => {
     expect(c.change).toBe("+30.4¢ +5.1%");
     expect(c.dateLine).toBe("Week of Sep 14, 2026");
     expect(c.compareLine).toBe("Since the week of Sep 7");
-    expect(c.label).toBe("Midwest average, same in 2 states");
+    expect(c.label).toBe("Midwest weekly average, shared by 2 states");
   });
 
   it("signs a fall with a real minus and calls a move of exactly nothing flat", () => {
@@ -188,12 +188,12 @@ describe("what a card says", () => {
   });
 
   it("counts DC apart from the states", () => {
-    expect(cardFor(site, "dc").label).toBe("Central Atlantic average, same in 1 state and DC");
-    expect(cardFor(site, "pa").label).toBe("Central Atlantic average, same in 1 state and DC");
+    expect(cardFor(site, "dc").label).toBe("Central Atlantic weekly average, shared by 1 state and DC");
+    expect(cardFor(site, "pa").label).toBe("Central Atlantic weekly average, shared by 1 state and DC");
   });
 
   it("says the West Coast outside California in the plate's words", () => {
-    expect(cardFor(site, "wa").label).toBe("West Coast average outside California, same in 2 states");
+    expect(cardFor(site, "wa").label).toBe("West Coast weekly average outside California, shared by 2 states");
   });
 
   it("says a shared price is the region's average on every regional card", () => {
@@ -201,13 +201,13 @@ describe("what a card says", () => {
       const c = cardFor(site, code);
       const st = site.byCode.get(code.toUpperCase())!;
       const region = st.eia_series === "R5XCA" ? "West Coast" : st.regionName!;
-      expect(c.label).toMatch(new RegExp(`^${region} average( outside California)?, same in `));
+      expect(c.label).toMatch(new RegExp(`^${region} weekly average( outside California)?, shared by `));
       expect(cardAlt(c)).toContain(`${c.label}.`);
     }
   });
 
   it("names California as its own price", () => {
-    expect(cardFor(site, "ca").label).toBe("California's own average");
+    expect(cardFor(site, "ca").label).toBe("California's own weekly average");
   });
 
   it("says so when EIA doesn't survey a state", () => {
@@ -246,7 +246,7 @@ describe("what a card says", () => {
 
   it("reads the whole card as one sentence for the alt text", () => {
     expect(cardAlt(cardFor(site, "oh"))).toBe(
-      "Ohio diesel average: $6.250 a gallon, up 30.4 cents since the week of Sep 7. Week of Sep 14, 2026. Midwest average, same in 2 states.",
+      "Ohio diesel average: $6.250 a gallon, up 30.4 cents since the week of Sep 7. Week of Sep 14, 2026. Midwest weekly average, shared by 2 states.",
     );
   });
 
@@ -302,7 +302,7 @@ describe("drawing a card", () => {
     expect(svg).toContain(">$6.250</text>");
     expect(svg).toContain(">+30.4¢ +5.1%</text>");
     expect(svg).toContain(">Week of Sep 14, 2026 · since the week of Sep 7</text>");
-    expect(svg).toContain(">Midwest average, same in 2 states</text>");
+    expect(svg).toContain(">Midwest weekly average, shared by 2 states</text>");
     expect(svg).toContain(">dailydiesel.vercel.app</text>");
     expect(svg).not.toMatch(/NaN|undefined/);
   });

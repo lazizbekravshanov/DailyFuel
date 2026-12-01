@@ -1,13 +1,15 @@
 ---
 // What tax is on a gallon of diesel in one state: the one fact a driver needs
-// first, in full ink (tax is already in the price), then four boxes in the
-// hairline grid the stats use, then the fine print folded under one button,
-// with whatever the page adds to it (the DOE line, the AAA link). Tax is a
-// separate fact from the prices DailyFuel measures, so it never wears the
-// change colours. DC reads "Not listed" (FHWA prints no rate), and Utah and
-// Minnesota read "Out of date" (FHWA still prints a rate the state has since
-// replaced), with no total and no rank for any of the three.
-import { formatCpg, rankLabel, sinceLabel, taxVintage } from "../lib/tax.ts";
+// first, in full ink (tax is already in the price), with where the figure
+// comes from (the federal 2024 table, which the state may have changed since,
+// or what the state did change), then four boxes in the hairline grid the
+// stats use, then the fine print folded under one button, with whatever the
+// page adds to it (the DOE line, the AAA link). Tax is a separate fact from
+// the prices DailyFuel measures, so it never wears the change colours. DC
+// reads "Not listed" (FHWA prints no rate), and a state FHWA has an old rate
+// for reads "Out of date" with its note in full view, with no total and no
+// rank for any of them.
+import { formatCpg, rankLabel, sinceLabel, taxSourceLine, taxVintage } from "../lib/tax.ts";
 import type { SiteData, StateView } from "../lib/site.ts";
 
 interface Props {
@@ -22,14 +24,15 @@ const v = s.tax!;
 const rank = rankLabel(v);
 const since = sinceLabel(v);
 // "District of Columbia tax" wraps on a phone, and DC is what people call it.
-const stateLabel = `${s.code === "DC" ? "DC" : s.name} tax`;
+const name = s.code === "DC" ? "DC" : s.name;
 ---
 <section class="tx" aria-labelledby="tax-title">
-  <div class="sh"><h2 id="tax-title">Tax</h2><p class="meta">Cents a gallon, {tax.reporting_period} federal table</p></div>
-  {priced && <p class="note tin">Tax is already in the pump price above.</p>}
+  <div class="sh"><h2 id="tax-title">Tax</h2><p class="meta">Cents a gallon, federal {tax.reporting_period} table</p></div>
+  {/* the price above is a weekly average, never one pump's price, so it is just "the price" */}
+  <p class="note tin">{priced && "Tax is already in the price above. "}{taxSourceLine(v, name, tax.reporting_period)}</p>
   <dl class="stats">
     <div>
-      <dt>{stateLabel}</dt>
+      <dt>{name} tax</dt>
       {v.outOfDate ? (
         <>
           <dd class="w">Out of date</dd>

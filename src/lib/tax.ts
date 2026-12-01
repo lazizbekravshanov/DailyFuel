@@ -5,7 +5,7 @@
 // here runs on integer thousandths of a cent so a sum is exact.
 
 import { formatMonthYear } from "./dates.ts";
-import type { TaxFile } from "./data.ts";
+import type { StaleTax, TaxFile } from "./data.ts";
 
 /** Thousandths of a cent. 46.85 cents a gallon is 46850. */
 export function toMils(cpg: number): number {
@@ -63,8 +63,34 @@ export interface TaxView {
   since: string | null;
   /** FHWA still prints a rate here that is known to be out of date. */
   outOfDate: boolean;
-  /** A note about this state's figure, when one matters. */
+  /** What the state changed and when, while its FHWA rate is out of date, a holiday on top of it first. */
+  stale: string | null;
+  /** A note about what this state's figure covers, or why there is none, when one matters. */
   note: string | null;
+}
+
+/**
+ * The tax file as it stands on one day: an out of date entry whose until day
+ * has passed is dropped, so a tax holiday's note goes away by itself when the
+ * site rebuilds after it ends, and the state is shown and ranked again on
+ * FHWA's figure, which is right once more. A holiday on top of an entry
+ * (Georgia's suspension, on a rate FHWA has wrong for good) is dropped the
+ * same way, but only the holiday: the entry and its note stay, and the state
+ * stays unranked. `today` is an ISO date, the build's day in New York.
+ */
+export function currentTax(tax: TaxFile, today: string): TaxFile {
+  let changed = false;
+  const keep: Record<string, StaleTax> = {};
+  for (const [code, e] of Object.entries(tax.out_of_date)) {
+    if (e.until !== undefined && e.until < today) changed = true;
+    else if (e.holiday && e.holiday.until < today) {
+      const rest = { ...e };
+      delete rest.holiday;
+      keep[code] = rest;
+      changed = true;
+    } else keep[code] = e;
+  }
+  return changed ? { ...tax, out_of_date: keep } : tax;
 }
 
 /** Rank each code by rate, ties sharing a place the way a race does: two at the same rate are both 4th and the next is 6th. */
@@ -84,7 +110,8 @@ function places(rows: { code: string; mils: number }[]): Map<string, number> {
  * rank around with a wrong number.
  */
 export function taxViews(tax: TaxFile): Map<string, TaxView> {
-  const stale = new Set(tax.out_of_date ?? []);
+  const old: Record<string, StaleTax> = tax.out_of_date ?? {};
+  const stale = new Set(Object.keys(old));
   const entries = Object.entries(tax.states);
   const rated = entries
     .filter((e): e is [string, number] => e[1] !== null && !stale.has(e[0]))
@@ -105,6 +132,8 @@ export function taxViews(tax: TaxFile): Map<string, TaxView> {
       ranked: rated.length,
       since: tax.effective?.[code] ?? null,
       outOfDate,
+      // a holiday first, since it is what holds today
+      stale: old[code] ? [old[code].holiday?.note, old[code].note].filter(Boolean).join(" ") : null,
       note: tax.notes[code] ?? null,
     });
   }
@@ -144,6 +173,18 @@ export function newestRate(tax: TaxFile): string | null {
  */
 export function taxVintage(tax: TaxFile): string {
   const newest = newestRate(tax);
-  const when = newest ? ` The newest rate in it took effect in ${formatMonthYear(newest)}, and many` : " Many";
-  return `From the ${tax.reporting_period} federal highway table.${when} states change their rate every year, so it may be different now.`;
+  const when = newest ? `The newest rate in the federal ${tax.reporting_period} table took effect in ${formatMonthYear(newest)}, and many` : "Many";
+  return `${when} states change their rate every year.`;
+}
+
+/**
+ * The line every state's tax figure carries, so no one takes the federal
+ * table for this year's rate: "From the federal 2024 table. Ohio may have
+ * changed its rate since." An out of date state says what changed instead,
+ * and a state the table has no rate for says that.
+ */
+export function taxSourceLine(view: TaxView, name: string, year: string): string {
+  if (view.stale) return `${view.stale} So the federal ${year} rate isn't shown or ranked here.`;
+  if (view.state === null) return `The federal ${year} table has no diesel rate for ${name}.`;
+  return `From the federal ${year} table. ${name} may have changed its rate since.`;
 }
