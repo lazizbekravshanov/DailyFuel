@@ -63,7 +63,7 @@ export interface TaxView {
   since: string | null;
   /** FHWA still prints a rate here that is known to be out of date. */
   outOfDate: boolean;
-  /** What the state changed and when, while its FHWA rate is out of date. */
+  /** What the state changed and when, while its FHWA rate is out of date, a holiday on top of it first. */
   stale: string | null;
   /** A note about what this state's figure covers, or why there is none, when one matters. */
   note: string | null;
@@ -73,12 +73,24 @@ export interface TaxView {
  * The tax file as it stands on one day: an out of date entry whose until day
  * has passed is dropped, so a tax holiday's note goes away by itself when the
  * site rebuilds after it ends, and the state is shown and ranked again on
- * FHWA's figure, which is right once more. `today` is an ISO date, the
- * build's day in New York.
+ * FHWA's figure, which is right once more. A holiday on top of an entry
+ * (Georgia's suspension, on a rate FHWA has wrong for good) is dropped the
+ * same way, but only the holiday: the entry and its note stay, and the state
+ * stays unranked. `today` is an ISO date, the build's day in New York.
  */
 export function currentTax(tax: TaxFile, today: string): TaxFile {
-  const keep = Object.entries(tax.out_of_date).filter(([, e]) => e.until === undefined || e.until >= today);
-  return keep.length === Object.keys(tax.out_of_date).length ? tax : { ...tax, out_of_date: Object.fromEntries(keep) };
+  let changed = false;
+  const keep: Record<string, StaleTax> = {};
+  for (const [code, e] of Object.entries(tax.out_of_date)) {
+    if (e.until !== undefined && e.until < today) changed = true;
+    else if (e.holiday && e.holiday.until < today) {
+      const rest = { ...e };
+      delete rest.holiday;
+      keep[code] = rest;
+      changed = true;
+    } else keep[code] = e;
+  }
+  return changed ? { ...tax, out_of_date: keep } : tax;
 }
 
 /** Rank each code by rate, ties sharing a place the way a race does: two at the same rate are both 4th and the next is 6th. */
@@ -120,7 +132,8 @@ export function taxViews(tax: TaxFile): Map<string, TaxView> {
       ranked: rated.length,
       since: tax.effective?.[code] ?? null,
       outOfDate,
-      stale: old[code]?.note ?? null,
+      // a holiday first, since it is what holds today
+      stale: old[code] ? [old[code].holiday?.note, old[code].note].filter(Boolean).join(" ") : null,
       note: tax.notes[code] ?? null,
     });
   }

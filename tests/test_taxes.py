@@ -416,6 +416,19 @@ def test_only_a_change_known_to_end_has_an_until_date(states):
     assert table.states["OH"] == Decimal("47.000")
 
 
+def test_georgias_suspension_is_a_holiday_on_an_entry_that_stays(states):
+    table = parse(states=states)
+    assert {code for code, e in table.out_of_date.items() if "holiday" in e} == {"GA"}
+    ga = table.out_of_date["GA"]
+    # Executive Order 11.30.26.01 runs the suspension through 11:59 p.m. on December 30, 2026
+    assert ga["holiday"] == {"note": "Georgia's diesel tax is suspended through December 30, 2026.", "until": "2026-12-30"}
+    # FHWA's 36.2 cents stays wrong after it, so the entry itself has no end
+    assert "until" not in ga
+    assert ga["note"].startswith("Georgia adjusts its diesel tax every January")
+    assert "https://gov.georgia.gov/press-releases/2026-11-30/gov-kemp-announces-extension-state-gas-tax-suspension" in ga["sources"]
+    assert table.states["GA"] == Decimal("36.200")
+
+
 def test_every_out_of_date_entry_names_its_sources_and_when_it_was_checked():
     for code, stale in taxes.OUT_OF_DATE.items():
         assert stale.sources, code
@@ -431,6 +444,13 @@ def test_every_out_of_date_entry_names_its_sources_and_when_it_was_checked():
         assert stale.note.endswith(".") and len(stale.note) <= 120, code
         assert re.search(r"\b(19|20)\d\d\b", stale.note), code
         assert stale.note.startswith(STATE_NAMES[code]), code
+        if stale.holiday is not None:
+            # a holiday on top of an entry that ends would go with the entry, so it can't outlast it
+            assert stale.until is None or stale.holiday.until <= stale.until, code
+            assert date.fromisoformat(stale.holiday.until) > date.fromisoformat(stale.checked), code
+            assert stale.holiday.note.endswith(".") and len(stale.holiday.note) <= 120, code
+            assert re.search(r"\b(19|20)\d\d\b", stale.holiday.note), code
+            assert stale.holiday.note.startswith(STATE_NAMES[code]), code
 
 
 def test_an_until_date_goes_into_the_file_only_when_there_is_one():
@@ -438,6 +458,14 @@ def test_an_until_date_goes_into_the_file_only_when_there_is_one():
     assert taxes.stale_doc(held) == {"note": "A note.", "sources": ["https://example.org/a"], "checked": "2026-12-01"}
     ends = taxes.Stale("2019-07-01", Decimal("47"), "A note.", ("https://example.org/a",), "2026-12-01", until="2027-01-02")
     assert taxes.stale_doc(ends)["until"] == "2027-01-02"
+    assert "holiday" not in taxes.stale_doc(ends)
+
+
+def test_a_holiday_goes_into_the_file_beside_the_note_only_when_there_is_one():
+    off = taxes.Holiday("A holiday.", "2026-12-30")
+    doc = taxes.stale_doc(taxes.Stale("2024-01-01", Decimal("36.2"), "A note.", ("https://example.org/a",), "2026-12-01", holiday=off))
+    assert doc == {"note": "A note.", "sources": ["https://example.org/a"], "checked": "2026-12-01",
+                   "holiday": {"note": "A holiday.", "until": "2026-12-30"}}
 
 
 def test_a_new_fhwa_rate_for_an_out_of_date_state_fails_loudly(states):
@@ -475,6 +503,7 @@ def test_a_scope_line_whose_footnote_is_gone_fails_loudly(states):
 def test_no_site_copy_uses_a_dash_as_punctuation():
     # PROMPT section 6.5. These strings end up on state pages.
     notes = [note for note, _ in taxes.NOTES.values()] + [stale.note for stale in taxes.OUT_OF_DATE.values()]
+    notes += [stale.holiday.note for stale in taxes.OUT_OF_DATE.values() if stale.holiday]
     for text in (*notes, taxes.NO_RATE_NOTE, taxes.SCOPE_NOTE[0]):
         assert "—" not in text and "–" not in text and " - " not in text, text
 
@@ -492,6 +521,8 @@ def test_document_matches_its_schema(states, validators, now):
     assert list(doc["out_of_date"]) == STALE
     assert doc["out_of_date"]["OH"]["until"] == "2027-01-02"
     assert "until" not in doc["out_of_date"]["MO"]
+    assert doc["out_of_date"]["GA"]["holiday"]["until"] == "2026-12-30"
+    assert "holiday" not in doc["out_of_date"]["OH"]
     assert doc["effective"]["UT"] == "2021-01-01"
 
 
@@ -689,5 +720,6 @@ def test_committed_tax_file_is_valid_and_matches_fhwa(validators, states):
     # Only notes checked against the states, plus DC.
     assert set(doc["notes"]) == {"AZ", "DC", "KY", "OR"}
     assert doc["scope"] == taxes.SCOPE_NOTE[0]
-    for code, note in [*doc["notes"].items(), *((c, e["note"]) for c, e in doc["out_of_date"].items())]:
+    holidays = ((c, e["holiday"]["note"]) for c, e in doc["out_of_date"].items() if "holiday" in e)
+    for code, note in [*doc["notes"].items(), *((c, e["note"]) for c, e in doc["out_of_date"].items()), *holidays]:
         assert "—" not in note and "–" not in note and " - " not in note, code

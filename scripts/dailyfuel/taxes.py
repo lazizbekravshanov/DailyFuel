@@ -25,7 +25,9 @@ rate although Utah resets the rate every January, and many states have changed
 their rate since the 2024 table. OUT_OF_DATE marks those, each with a short
 note and the sources it was checked against, so the site shows them as out of
 date instead of ranking a wrong number. A change that ends on a known day (a
-tax holiday) carries an until date, and the site drops it after that day.
+tax holiday) carries an until date, and the site drops it after that day. A
+holiday on top of a lasting change (Georgia's suspension, on a rate FHWA has
+wrong for good) is a Holiday beside the entry's note, and only it goes.
 """
 
 from __future__ import annotations
@@ -117,6 +119,19 @@ NOTES: dict[str, tuple[str, str]] = {
 }
 
 @dataclass(frozen=True)
+class Holiday:
+    """A temporary change on top of an out of date entry, such as a tax holiday.
+
+    note is shown before the entry's own note while it holds, and until is its
+    last day. The site drops only this part the day after, so the entry stays
+    and the state stays out of the ranking on FHWA's old figure.
+    """
+
+    note: str
+    until: str
+
+
+@dataclass(frozen=True)
 class Stale:
     """A rate FHWA still prints that the state has since changed.
 
@@ -125,8 +140,11 @@ class Stale:
     OUT_OF_DATE. note says what changed and when, in DailyFuel's words, and is
     the only part the site shows. sources and checked go into the data file so
     anyone can see where each note came from. until is the last day a change
-    applies when it is known to end (a tax holiday); the site drops the entry
-    the day after, and the state is shown and ranked again on FHWA's figure.
+    applies when it is known to end (a tax holiday) and FHWA's figure is right
+    again after it; the site drops the entry the day after, and the state is
+    shown and ranked again on FHWA's figure. holiday is a temporary change on
+    top of a lasting one, where FHWA's figure stays wrong after it ends; the
+    site drops only the holiday, and the entry and its note stay.
     """
 
     since: str
@@ -135,6 +153,7 @@ class Stale:
     sources: tuple[str, ...]
     checked: str
     until: str | None = None
+    holiday: Holiday | None = None
 
 
 # Rates FHWA still prints but that are known to be out of date, keyed by the
@@ -187,13 +206,19 @@ OUT_OF_DATE: dict[str, Stale] = {
         "2026-12-01",
     ),
     # Georgia DOR: diesel 36.2 cents in 2024, 37.1 in 2025, 37.3 in 2026
-    # (38.5 announced for 2027). Its 2026 suspensions ended November 30, 2026.
+    # (38.5 announced for 2027). Its 2026 suspension of the 37.3 cents was
+    # extended on November 30, 2026 (Executive Order 11.30.26.01) through
+    # 11:59 p.m. on December 30, 2026. FHWA's 36.2 stays wrong after that, so
+    # the suspension is a holiday on the entry, never an until on the entry.
     "GA": Stale(
         "2024-01-01", Decimal("36.2"),
         "Georgia adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
         ("https://dor.georgia.gov/document/document/state-excise-tax-rate-january-2026/download",
-         "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins"),
+         "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins",
+         "https://gov.georgia.gov/press-releases/2026-11-30/gov-kemp-announces-extension-state-gas-tax-suspension",
+         "https://dor.georgia.gov/2026-suspension-georgia-motor-fuel-taxes-faqs"),
         "2026-12-01",
+        holiday=Holiday("Georgia's diesel tax is suspended through December 30, 2026.", "2026-12-30"),
     ),
     # IDOR: diesel 54.5 to 55.8 cents on July 1, 2025. The July 2026 increase
     # was paused through December 31, 2026 (Public Act 104-0468).
@@ -527,10 +552,12 @@ def sheet_text(book, name: str) -> str:
 
 
 def stale_doc(stale: Stale) -> dict:
-    """One out of date entry the way the data file holds it. until only when there is one."""
+    """One out of date entry the way the data file holds it. until and holiday only when there is one."""
     doc: dict = {"note": stale.note, "sources": list(stale.sources), "checked": stale.checked}
     if stale.until is not None:
         doc["until"] = stale.until
+    if stale.holiday is not None:
+        doc["holiday"] = {"note": stale.holiday.note, "until": stale.holiday.until}
     return doc
 
 

@@ -589,15 +589,12 @@ describe("the home page", () => {
       }
       // the column says plainly it is the federal table, which a state may have changed since
       expect(cap).toContain(`Tax is each state's diesel tax in cents a gallon from the federal ${site.tax.reporting_period} table, and a state may have changed it since.`);
-      if (stale.length) expect(cap).toContain("Old means the state has changed it, so that table's rate isn't shown");
+      if (stale.length) expect(cap).toContain("Old means the state has changed it, so that table's rate isn't shown, and the state's page says what changed (");
       if (none.length) expect(cap).toContain("Unknown means the table has no rate");
-      // and every old rate's state says what it changed, folded under the caption
-      const fold = d.querySelector("#states details.tq")!;
-      expect(fold.hasAttribute("open")).toBe(false);
-      expect(text(fold.querySelector("summary"))).toBe(`What the ${stale.length} states changed`);
-      expect(Array.from(fold.querySelectorAll("li")).map(text)).toEqual(
-        [...site.states].sort((a, b) => a.name.localeCompare(b.name)).filter((s) => s.tax?.outOfDate).map((s) => s.tax!.stale),
-      );
+      // what each one changed is on its own page (each row's code links there), not repeated here, which keeps
+      // the home page inside its budget in AAA mode too
+      expect(d.querySelector("#states details")).toBeNull();
+      for (const s of site.states) if (s.tax?.stale) expect(text(d.querySelector("main")), s.code).not.toContain(s.tax.stale);
       // where each note came from stays in the data file, never on the page
       expect(html(PAGES.home)).not.toMatch(/dor\.mo\.gov|tax\.utah\.gov|govdelivery/);
     }
@@ -953,7 +950,7 @@ describe("the state page", () => {
     const year = site.tax!.reporting_period;
     // Ohio's tax holiday ends January 2, 2027, and the build after that drops its note (see currentTax)
     const holiday = Boolean(site.tax!.out_of_date.OH);
-    const pages = [["state/mo/index.html", "MO"], [PAGES.minnesota, "MN"], ...(holiday ? [[PAGES.ohio, "OH"]] : [])] as const;
+    const pages = [["state/mo/index.html", "MO"], [PAGES.minnesota, "MN"], ["state/ga/index.html", "GA"], ...(holiday ? [[PAGES.ohio, "OH"]] : [])] as const;
     for (const [file, code] of pages) {
       const s = site.byCode.get(code)!;
       expect(s.tax!.outOfDate, code).toBe(true);
@@ -971,6 +968,12 @@ describe("the state page", () => {
     const oh = text(doc(PAGES.ohio).querySelector("p.tin"));
     if (holiday) expect(oh).toContain("Ohio's diesel tax is suspended from October 4, 2026 through January 2, 2027.");
     else expect(oh).toBe(`Tax is already in the price above. From the federal ${year} table. Ohio may have changed its rate since.`);
+    // Georgia's suspension ends December 30, 2026, and only it goes: the standing note stays, unranked (see currentTax)
+    const ga = site.tax!.out_of_date.GA;
+    const off = ga.holiday ? "Georgia's diesel tax is suspended through December 30, 2026. " : "";
+    expect(text(doc("state/ga/index.html").querySelector("p.tin"))).toBe(
+      `Tax is already in the price above. ${off}${ga.note} So the federal ${year} rate isn't shown or ranked here.`);
+    expect(site.byCode.get("GA")!.tax!.rank).toBeNull();
   });
 
   it("says DC is not listed and Minnesota is out of date, with no total and no rank", () => {
@@ -1146,6 +1149,17 @@ describe("the about page", () => {
     expect(text(back)).toBe("All states");
     expect(back.getAttribute("href")).toBe("/#states");
     expect(text(d.querySelector("main"))).toMatch(/Both are already in the pump price\./);
+  });
+
+  it("names the out of date states in one sentence whose every part agrees in number", () => {
+    const stale = getSite().states.filter((s) => s.tax?.outOfDate);
+    const p = Array.from(doc(PAGES.about).querySelectorAll("main p")).map(text).find((t) => t.includes("known to be out of date"))!;
+    if (stale.length === 1) {
+      expect(p).toMatch(/^FHWA's rate for .+ is known to be out of date, because the state has changed it since, so that page says what changed and it isn't ranked\./);
+    } else {
+      expect(stale.length).toBeGreaterThan(1);
+      expect(p).toMatch(/^FHWA's rates for .+ are known to be out of date, because those states have changed them since, so those pages say what changed and they aren't ranked\./);
+    }
   });
 
   it("keeps each licence in brackets on one line with its bracket, though the link is a block on a phone", () => {
@@ -1494,11 +1508,16 @@ describe("the Tuesday fuel sheet page", () => {
     expect(text(a)).toBe("Tell us on GitHub");
     const url = new URL(a.getAttribute("href")!);
     expect(url.searchParams.get("title")).toBe("I'd use the Tuesday fuel sheet");
-    const asks = url.searchParams.get("body")!.split("\n").filter(Boolean);
+    const [warn, ...asks] = url.searchParams.get("body")!.split("\n").filter(Boolean);
+    // the issue says it is public above the questions, in case the page's line was missed
+    expect(warn).toBe("Issues on GitHub are public, so leave out customer names and rates.");
     expect(asks).toHaveLength(3);
     expect(asks[0]).toMatch(/how many trucks/);
     expect(asks[1]).toMatch(/price fuel into your loads today/);
     expect(asks[2]).toMatch(/must the sheet show/);
+    // and the page says so beside the link, before anyone answers in public
+    expect(text(a.parentElement)).toBe(
+      "Tell us on GitHub (a free account is needed). Issues on GitHub are public, so leave out customer names and rates. The questions are filled in for you.");
     expect(text(d.querySelector("main"))).toContain("We're choosing an email address for replies, so you can answer without an account soon.");
   });
 

@@ -64,15 +64,29 @@ jobs:
           DAILYFUEL_ALLOW_SYNTHETIC: "1"
         run: npm run build
 
-      - name: Check the wide state page layout in AAA mode
+      - name: Build against synthetic AAA mode data the way Vercel builds production
+        env:
+          DAILYFUEL_DATA_DIR: tmp/fixture-data
+          DAILYFUEL_ALLOW_SYNTHETIC: "1"
+          VERCEL_ENV: production
+        run: npx astro build --outDir tmp/dist-aaa-prod
+
+      - name: Check the wide state page layout and every page budget in AAA mode
         # The site tests above read a build of data/ (EIA only). The state
         # page's two column layout depends on the mode (AAA's pages have no
-        # next door box), so its test reads this AAA build as well.
+        # next door box), so its test reads this AAA build as well. So do the
+        # size budgets: AAA mode's home page is heavier than EIA mode's, and
+        # the budgets hold in every mode the site can ship, plain and with
+        # the production analytics tag.
         env:
           DAILYFUEL_DATA_DIR: tmp/fixture-data
           DAILYFUEL_ALLOW_SYNTHETIC: "1"
           DAILYFUEL_BUILT_DIR: dist
-        run: npx vitest run src/lib/built.test.ts -t "only sets it in two columns"
+          DAILYFUEL_BUILT_PROD_DIR: tmp/dist-aaa-prod
+          DAILYFUEL_MAP_BUILT_DIR: dist
+        run: |
+          npx vitest run src/lib/built.test.ts -t "only sets it in two columns|stays inside|stays under 12 KB gzip"
+          npx vitest run src/components/map/page.test.ts -t "stays inside its budget"
 
       - name: Rebuild against data/ so no synthetic dist is left behind
         run: npm run build

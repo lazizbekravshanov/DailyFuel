@@ -31,8 +31,7 @@ const pctKey = (pct: number) => String(Number(signedPct(pct).replace("−", "-")
 // one precision down the tax column, the most any rate in it has
 const taxText = taxCell(states.flatMap((s) => (s.tax && s.tax.state !== null && !s.tax.outOfDate ? [s.tax.state] : [])));
 const noTax = tax ? states.filter((s) => s.tax && s.tax.state === null).map((s) => s.code) : [];
-const staleStates = tax ? states.filter((s) => s.tax?.outOfDate) : [];
-const staleTax = staleStates.map((s) => s.code);
+const staleTax = tax ? states.filter((s) => s.tax?.outOfDate).map((s) => s.code) : [];
 const andList = (codes: string[]) => (codes.length < 2 ? codes.join("") : `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}`);
 const aaa = site.latest.aaa;
 const since = daily ? sinceText(site) : "";
@@ -155,16 +154,11 @@ const width = `min-width:calc(${89.5 + (tax ? 7 : 0)}ch + ${200 + (tax ? 16 : 0)
     {daily ? " Region, year low, year high and the line are EIA's weekly price for the region." : " States in one region share one price."}
     {tax && ` Tax is each state's diesel tax in cents a gallon from the federal ${tax.reporting_period} table, and a state may have changed it since.`}
     {tax && (staleTax.length > 0 || noTax.length > 0) && (
-      <> {staleTax.length > 0 && `Old means the state has changed it, so that table's rate isn't shown (${andList(staleTax)}).`}{staleTax.length > 0 && noTax.length > 0 && " "}{noTax.length > 0 && `Unknown means the table has no rate (${andList(noTax)}).`}</>
+      <> {staleTax.length > 0 && `Old means the state has changed it, so that table's rate isn't shown, and the state's page says what changed (${andList(staleTax)}).`}{staleTax.length > 0 && noTax.length > 0 && " "}{noTax.length > 0 && `Unknown means the table has no rate (${andList(noTax)}).`}</>
     )}
   </p>
-  {/* what each old rate's state changed, folded; a .cap, so a phone shows it with the table */}
-  {staleStates.length > 0 && (
-    <details class="more cap tq">
-      <summary class="btn">What the {staleStates.length === 1 ? "state" : `${staleStates.length} states`} changed</summary>
-      <ul>{staleStates.map((s) => <li>{s.tax!.stale}</li>)}</ul>
-    </details>
-  )}
+  {/* what each old rate's state changed is on that state's page in full view, not repeated here: the
+      home page's 20 KB budget has no room for a sentence per state (see the AAA budget step in ci.yml) */}
 </section>
 
 <style is:global>

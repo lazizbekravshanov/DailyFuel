@@ -149,9 +149,15 @@
       "note": "Georgia adjusts its diesel tax every January, and raised it in January 2025 and January 2026.",
       "sources": [
         "https://dor.georgia.gov/document/document/state-excise-tax-rate-january-2026/download",
-        "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins"
+        "https://dor.georgia.gov/motor-fuel-state-excise-tax-bulletins",
+        "https://gov.georgia.gov/press-releases/2026-11-30/gov-kemp-announces-extension-state-gas-tax-suspension",
+        "https://dor.georgia.gov/2026-suspension-georgia-motor-fuel-taxes-faqs"
       ],
-      "checked": "2026-12-01"
+      "checked": "2026-12-01",
+      "holiday": {
+        "note": "Georgia's diesel tax is suspended through December 30, 2026.",
+        "until": "2026-12-30"
+      }
     },
     "IL": {
       "note": "Illinois raised its diesel tax on July 1, 2025.",

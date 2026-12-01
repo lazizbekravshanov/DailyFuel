@@ -183,6 +183,35 @@ describe("a change that ends", () => {
   });
 });
 
+describe("a holiday on top of a lasting change", () => {
+  // Georgia's suspension runs through December 30, 2026, but FHWA's 36.2 cents
+  // stays wrong after it, so only the holiday ends and the entry stays
+  const standing = "Georgia adjusts its diesel tax every January, and raised it in January 2025 and January 2026.";
+  const off = "Georgia's diesel tax is suspended through December 30, 2026.";
+  const ga = file({ PA: 74.1, GA: 36.2, AK: 8 }, {}, {
+    out_of_date: { GA: { ...stale(standing), holiday: { note: off, until: "2026-12-30" } } },
+  });
+
+  it("shows the holiday first, through its last day, and leaves the state unranked", () => {
+    for (const day of ["2026-12-01", "2026-12-30"]) {
+      const view = taxViews(currentTax(ga, day)).get("GA")!;
+      expect(view, day).toMatchObject({ outOfDate: true, stale: `${off} ${standing}`, rank: null, total: null, ranked: 2 });
+      expect(taxSourceLine(view, "Georgia", "2024"), day).toBe(`${off} ${standing} So the federal 2024 rate isn't shown or ranked here.`);
+    }
+    expect(currentTax(ga, "2026-12-30")).toBe(ga);
+  });
+
+  it("drops only the holiday after it ends: the standing note stays and the state stays unranked", () => {
+    const after = currentTax(ga, "2026-12-31");
+    expect(Object.keys(after.out_of_date)).toEqual(["GA"]);
+    expect(after.out_of_date.GA).toEqual(stale(standing));
+    expect(taxViews(after).get("GA")).toMatchObject({ outOfDate: true, stale: standing, rank: null, total: null, ranked: 2 });
+    expect(taxSourceLine(taxViews(after).get("GA")!, "Georgia", "2024")).toBe(`${standing} So the federal 2024 rate isn't shown or ranked here.`);
+    // the file read from disk keeps its holiday
+    expect(ga.out_of_date.GA.holiday!.until).toBe("2026-12-30");
+  });
+});
+
 describe("where the figure comes from", () => {
   const views = taxViews(file({ TN: 27, MO: 27, DC: null }, {}, {
     out_of_date: { MO: stale("Missouri raised its diesel tax to 29.5 cents on July 1, 2025.") },
@@ -284,9 +313,13 @@ describe("the tax file on disk", () => {
     expect(tax!.states.MO).toBe(27);
     expect(tax!.out_of_date.MO.note).toBe("Missouri raised its diesel tax to 29.5 cents on July 1, 2025.");
     expect(tax!.out_of_date.OH.until).toBe("2027-01-02");
+    // Georgia's suspension is a holiday on an entry with no end, since FHWA's 36.2 stays wrong after it
+    expect(tax!.out_of_date.GA.holiday).toEqual({ note: "Georgia's diesel tax is suspended through December 30, 2026.", until: "2026-12-30" });
+    expect(tax!.out_of_date.GA.until).toBeUndefined();
     for (const [code, e] of Object.entries(tax!.out_of_date)) {
       expect(e.sources.length, code).toBeGreaterThan(0);
       expect(e.note, code).not.toMatch(/[–—]| - /);
+      if (e.holiday) expect(e.holiday.note, code).not.toMatch(/[–—]| - /);
       expect(tax!.notes[code], code).toBeUndefined();
     }
   });
@@ -304,6 +337,20 @@ describe("the tax file on disk", () => {
     const views = taxViews(currentTax(loadRawData("data").tax!, "2027-01-03"));
     expect(views.get("OH")).toMatchObject({ outOfDate: false, stale: null, state: 47 });
     expect(views.get("PA")!.ranked).toBe(31);
+  });
+
+  it("says Georgia's tax is suspended through December 30, 2026, then keeps its standing note and leaves it unranked", () => {
+    const tax = loadRawData("data").tax!;
+    const standing = tax.out_of_date.GA.note;
+    for (const day of ["2026-12-01", "2026-12-30"]) {
+      const ga = taxViews(currentTax(tax, day)).get("GA")!;
+      expect(ga.stale, day).toBe(`Georgia's diesel tax is suspended through December 30, 2026. ${standing}`);
+      expect(ga, day).toMatchObject({ outOfDate: true, rank: null, total: null });
+    }
+    const after = taxViews(currentTax(tax, "2026-12-31"));
+    expect(after.get("GA")).toMatchObject({ outOfDate: true, stale: standing, rank: null, total: null, state: 36.2 });
+    // never ranked again on FHWA's 36.2 cents
+    expect(after.get("PA")!.ranked).toBe(30);
   });
 
   it("keeps tax out of the price snapshot", () => {
@@ -334,6 +381,15 @@ describe("the tax file on disk", () => {
   it("refuses an end date that isn't a date, or comes before the change was checked", () => {
     expect(() => loadRawData(copyOfData((d) => { d.out_of_date.OH.until = "soon"; }))).toThrow(/state_diesel_tax\.json/);
     expect(() => loadRawData(copyOfData((d) => { d.out_of_date.OH.until = "2026-01-01"; }))).toThrow(/OH out of date until 2026-01-01/);
+  });
+
+  it("refuses a holiday with no note, no end, an end before it was checked, or an end after its entry's", () => {
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.GA.holiday.note = " "; }))).toThrow(/holiday for GA without a note/);
+    expect(() => loadRawData(copyOfData((d) => { delete d.out_of_date.GA.holiday.until; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.GA.holiday.until = "soon"; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.GA.holiday.extra = 1; }))).toThrow(/state_diesel_tax\.json/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.GA.holiday.until = "2026-01-01"; }))).toThrow(/holiday for GA until 2026-01-01/);
+    expect(() => loadRawData(copyOfData((d) => { d.out_of_date.OH.holiday = { note: "Ohio.", until: "2027-02-01" }; }))).toThrow(/holiday for OH that outlasts its entry/);
   });
 
   it("refuses the old file shape, where out of date was a bare list", () => {

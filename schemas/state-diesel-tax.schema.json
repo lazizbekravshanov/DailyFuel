@@ -983,7 +983,7 @@
       }
     },
     "out_of_date": {
-      "description": "States whose FHWA rate is known to be out of date, each with a note saying what changed and when, the sources it was checked against and the day it was checked. The site shows them as out of date and leaves them out of the ranking. An entry with until applies through that day only; the site drops it after.",
+      "description": "States whose FHWA rate is known to be out of date, each with a note saying what changed and when, the sources it was checked against and the day it was checked. The site shows them as out of date and leaves them out of the ranking. An entry with until applies through that day only; the site drops it after. A holiday is a temporary change on top of the entry, and the site drops only the holiday after its until day.",
       "type": "object",
       "propertyNames": {
         "enum": [
@@ -1296,6 +1296,27 @@
           "description": "The last day a temporary change applies, such as a tax holiday. The site drops the entry after this day.",
           "type": "string",
           "format": "date"
+        },
+        "holiday": {
+          "description": "A temporary change on top of a lasting one, such as a tax holiday on a rate FHWA has wrong for good. Its note is shown before the entry's note through its until day; after that the site drops only the holiday, and the entry stays.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note",
+            "until"
+          ],
+          "properties": {
+            "note": {
+              "description": "What the temporary change is and when it ends, in plain words. Shown on the site.",
+              "type": "string",
+              "minLength": 1
+            },
+            "until": {
+              "description": "The last day the temporary change applies.",
+              "type": "string",
+              "format": "date"
+            }
+          }
         }
       }
     }

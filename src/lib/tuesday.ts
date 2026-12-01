@@ -17,9 +17,20 @@ export const TUESDAY_QUESTIONS = [
   "What must the sheet show for you to use it?",
 ] as const;
 
-/** Where a reply goes: a mailto with the title and questions, or a new GitHub issue with them filled in. */
+/**
+ * The repo is open source, so anyone can read an issue on it. The page says so
+ * beside the GitHub link, and the issue's body says it again above the
+ * questions, since the questions ask how a driver prices loads.
+ */
+export const TUESDAY_PUBLIC = "Issues on GitHub are public, so leave out customer names and rates.";
+
+/**
+ * Where a reply goes: a mailto with the title and questions, or a new GitHub
+ * issue with them filled in under the line that says the issue is public.
+ */
 export function tuesdayReply(email: string | null, repo: string): string {
   const title = encodeURIComponent(TUESDAY_TITLE);
-  const body = encodeURIComponent(TUESDAY_QUESTIONS.map((q) => `${q}\n\n`).join(""));
-  return email ? `mailto:${email}?subject=${title}&body=${body}` : `${repo}/issues/new?title=${title}&body=${body}`;
+  const asks = TUESDAY_QUESTIONS.map((q) => `${q}\n\n`).join("");
+  if (email) return `mailto:${email}?subject=${title}&body=${encodeURIComponent(asks)}`;
+  return `${repo}/issues/new?title=${title}&body=${encodeURIComponent(`${TUESDAY_PUBLIC}\n\n${asks}`)}`;
 }

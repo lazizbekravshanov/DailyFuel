@@ -6,13 +6,14 @@
 // owner turns analytics on), which is why /surcharge/ and the map's trip
 // result link here as a plain page rather than run a script. The reply goes
 // to CONTACT_EMAIL once the owner sets one; until then to a new GitHub issue
-// with the title and three questions filled in. Kept out of search results
+// with the title and three questions filled in, and a line beside the link
+// (and atop the issue) saying the issue is public. Kept out of search results
 // (noindex) and out of the sitemap (astro.config.mjs), since it is a question
 // to the people already using the site, not a page to find.
 import Base from "../layouts/Base.astro";
 import "../styles/prose.css";
 import { CONTACT_EMAIL, REPO_URL } from "../lib/site.ts";
-import { TUESDAY_QUESTIONS, tuesdayReply } from "../lib/tuesday.ts";
+import { TUESDAY_PUBLIC, TUESDAY_QUESTIONS, tuesdayReply } from "../lib/tuesday.ts";
 
 const reply = tuesdayReply(CONTACT_EMAIL, REPO_URL);
 
@@ -47,7 +48,8 @@ const description =
         <p>Email <a href={reply}>{CONTACT_EMAIL}</a>. The questions are filled in for you.</p>
       ) : (
         <>
-          <p><a href={reply}>Tell us on GitHub</a> (a free account is needed). The questions are filled in for you.</p>
+          {/* the repo is open source, so a reply there is public: say so before anyone types a rate */}
+          <p><a href={reply}>Tell us on GitHub</a> (a free account is needed). {TUESDAY_PUBLIC} The questions are filled in for you.</p>
           <p>Not on GitHub? We're choosing an email address for replies, so you can answer without an account soon.</p>
         </>
       )}

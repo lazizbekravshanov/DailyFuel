@@ -97,6 +97,12 @@ export interface StaleTax {
   checked: string;
   /** The last day the change applies. The build drops the entry after it. */
   until?: string;
+  /**
+   * A temporary change on top of a lasting one, such as a tax holiday on a
+   * rate FHWA has wrong for good. Its note shows before the entry's note
+   * through its last day; after that the build drops only the holiday.
+   */
+  holiday?: { note: string; until: string };
 }
 
 export interface TaxFile {
@@ -257,6 +263,13 @@ export function checkConsistency(data: Omit<RawData, "dir">): void {
       fail(!stale.note.trim(), `taxes/state_diesel_tax.json marks ${code} out of date without a note saying why`);
       fail(stale.until !== undefined && stale.until < stale.checked,
         `taxes/state_diesel_tax.json has ${code} out of date until ${stale.until}, before it was checked`);
+      if (stale.holiday) {
+        fail(!stale.holiday.note.trim(), `taxes/state_diesel_tax.json has a holiday for ${code} without a note saying what it is`);
+        fail(stale.holiday.until < stale.checked,
+          `taxes/state_diesel_tax.json has a holiday for ${code} until ${stale.holiday.until}, before it was checked`);
+        fail(stale.until !== undefined && stale.holiday.until > stale.until,
+          `taxes/state_diesel_tax.json has a holiday for ${code} that outlasts its entry`);
+      }
     }
   }
 
