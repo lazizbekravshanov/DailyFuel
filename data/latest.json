@@ -1,18 +1,18 @@
 {
   "schema": "dailyfuel/latest/1",
-  "generated_at": "2026-12-15T14:59:13Z",
+  "generated_at": "2026-12-22T19:20:40Z",
   "mode": "eia_only",
   "aaa": null,
   "eia": {
-    "period": "2026-12-14",
-    "prev_period": "2026-12-07",
-    "release_date": "2026-12-15",
-    "next_release_date": "2026-12-22",
+    "period": "2026-12-21",
+    "prev_period": "2026-12-14",
+    "release_date": "2026-12-22",
+    "next_release_date": "2026-12-29",
     "us": {
-      "price": 5.015,
-      "prev": 5.286,
-      "change": -0.271,
-      "change_pct": -5.13,
+      "price": 4.786,
+      "prev": 5.015,
+      "change": -0.229,
+      "change_pct": -4.57,
       "direction": "down"
     }
   },
@@ -25,10 +25,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -53,10 +53,10 @@
       "eia_series": "R5XCA",
       "aaa": null,
       "eia": {
-        "price": 5.35,
-        "prev": 5.666,
-        "change": -0.316,
-        "change_pct": -5.58,
+        "price": 5.15,
+        "prev": 5.35,
+        "change": -0.2,
+        "change_pct": -3.74,
         "direction": "down"
       },
       "flags": []
@@ -69,10 +69,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -85,10 +85,10 @@
       "eia_series": "SCA",
       "aaa": null,
       "eia": {
-        "price": 6.522,
-        "prev": 6.942,
-        "change": -0.42,
-        "change_pct": -6.05,
+        "price": 6.293,
+        "prev": 6.522,
+        "change": -0.229,
+        "change_pct": -3.51,
         "direction": "down"
       },
       "flags": []
@@ -101,10 +101,10 @@
       "eia_series": "R40",
       "aaa": null,
       "eia": {
-        "price": 4.892,
-        "prev": 5.247,
-        "change": -0.355,
-        "change_pct": -6.77,
+        "price": 4.695,
+        "prev": 4.892,
+        "change": -0.197,
+        "change_pct": -4.03,
         "direction": "down"
       },
       "flags": []
@@ -117,10 +117,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -133,10 +133,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -149,10 +149,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -165,10 +165,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -181,10 +181,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -209,10 +209,10 @@
       "eia_series": "R40",
       "aaa": null,
       "eia": {
-        "price": 4.892,
-        "prev": 5.247,
-        "change": -0.355,
-        "change_pct": -6.77,
+        "price": 4.695,
+        "prev": 4.892,
+        "change": -0.197,
+        "change_pct": -4.03,
         "direction": "down"
       },
       "flags": []
@@ -225,10 +225,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -241,10 +241,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -257,10 +257,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -273,10 +273,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -289,10 +289,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -305,10 +305,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -321,10 +321,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -337,10 +337,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -353,10 +353,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -369,10 +369,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -385,10 +385,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -401,10 +401,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -417,10 +417,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -433,10 +433,10 @@
       "eia_series": "R40",
       "aaa": null,
       "eia": {
-        "price": 4.892,
-        "prev": 5.247,
-        "change": -0.355,
-        "change_pct": -6.77,
+        "price": 4.695,
+        "prev": 4.892,
+        "change": -0.197,
+        "change_pct": -4.03,
         "direction": "down"
       },
       "flags": []
@@ -449,10 +449,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -465,10 +465,10 @@
       "eia_series": "R5XCA",
       "aaa": null,
       "eia": {
-        "price": 5.35,
-        "prev": 5.666,
-        "change": -0.316,
-        "change_pct": -5.58,
+        "price": 5.15,
+        "prev": 5.35,
+        "change": -0.2,
+        "change_pct": -3.74,
         "direction": "down"
       },
       "flags": []
@@ -481,10 +481,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -497,10 +497,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -513,10 +513,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -529,10 +529,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -545,10 +545,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -561,10 +561,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -577,10 +577,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -593,10 +593,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -609,10 +609,10 @@
       "eia_series": "R5XCA",
       "aaa": null,
       "eia": {
-        "price": 5.35,
-        "prev": 5.666,
-        "change": -0.316,
-        "change_pct": -5.58,
+        "price": 5.15,
+        "prev": 5.35,
+        "change": -0.2,
+        "change_pct": -3.74,
         "direction": "down"
       },
       "flags": []
@@ -625,10 +625,10 @@
       "eia_series": "R1Y",
       "aaa": null,
       "eia": {
-        "price": 5.675,
-        "prev": 5.831,
-        "change": -0.156,
-        "change_pct": -2.68,
+        "price": 5.469,
+        "prev": 5.675,
+        "change": -0.206,
+        "change_pct": -3.63,
         "direction": "down"
       },
       "flags": []
@@ -641,10 +641,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -657,10 +657,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -673,10 +673,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -689,10 +689,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -705,10 +705,10 @@
       "eia_series": "R30",
       "aaa": null,
       "eia": {
-        "price": 4.713,
-        "prev": 4.943,
-        "change": -0.23,
-        "change_pct": -4.65,
+        "price": 4.438,
+        "prev": 4.713,
+        "change": -0.275,
+        "change_pct": -5.83,
         "direction": "down"
       },
       "flags": []
@@ -721,10 +721,10 @@
       "eia_series": "R40",
       "aaa": null,
       "eia": {
-        "price": 4.892,
-        "prev": 5.247,
-        "change": -0.355,
-        "change_pct": -6.77,
+        "price": 4.695,
+        "prev": 4.892,
+        "change": -0.197,
+        "change_pct": -4.03,
         "direction": "down"
       },
       "flags": []
@@ -737,10 +737,10 @@
       "eia_series": "R1X",
       "aaa": null,
       "eia": {
-        "price": 5.636,
-        "prev": 5.774,
-        "change": -0.138,
-        "change_pct": -2.39,
+        "price": 5.404,
+        "prev": 5.636,
+        "change": -0.232,
+        "change_pct": -4.12,
         "direction": "down"
       },
       "flags": []
@@ -753,10 +753,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -769,10 +769,10 @@
       "eia_series": "R5XCA",
       "aaa": null,
       "eia": {
-        "price": 5.35,
-        "prev": 5.666,
-        "change": -0.316,
-        "change_pct": -5.58,
+        "price": 5.15,
+        "prev": 5.35,
+        "change": -0.2,
+        "change_pct": -3.74,
         "direction": "down"
       },
       "flags": []
@@ -785,10 +785,10 @@
       "eia_series": "R1Z",
       "aaa": null,
       "eia": {
-        "price": 4.913,
-        "prev": 5.094,
-        "change": -0.181,
-        "change_pct": -3.55,
+        "price": 4.718,
+        "prev": 4.913,
+        "change": -0.195,
+        "change_pct": -3.97,
         "direction": "down"
       },
       "flags": []
@@ -801,10 +801,10 @@
       "eia_series": "R20",
       "aaa": null,
       "eia": {
-        "price": 4.828,
-        "prev": 5.161,
-        "change": -0.333,
-        "change_pct": -6.45,
+        "price": 4.603,
+        "prev": 4.828,
+        "change": -0.225,
+        "change_pct": -4.66,
         "direction": "down"
       },
       "flags": []
@@ -817,10 +817,10 @@
       "eia_series": "R40",
       "aaa": null,
       "eia": {
-        "price": 4.892,
-        "prev": 5.247,
-        "change": -0.355,
-        "change_pct": -6.77,
+        "price": 4.695,
+        "prev": 4.892,
+        "change": -0.197,
+        "change_pct": -4.03,
         "direction": "down"
       },
       "flags": []
